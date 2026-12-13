@@ -1,0 +1,8 @@
+{
+    "name": "@checkers5d/cli",
+    "version": "0.1.0",
+    "type": "module",
+    "dependencies": {
+        "@checkers5d/core": "*"
+    }
+}
