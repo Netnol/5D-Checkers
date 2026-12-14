@@ -67,7 +67,8 @@ export function applyMove(bd: Board, mv: BoardMove, color: Color): Board {
   const wasKing = (bd.k & bit(from)) !== 0;
   let b2 = removePiece(bd, from);
   for (const c of mv.captured) b2 = removePiece(b2, c);
-  const king = wasKing || sqY(to) === (color === 'w' ? 7 : 0);
+  const promotionRow = color === 'w' ? 7 : 0;
+  const king = wasKing || mv.path.slice(1).some(i => sqY(i) === promotionRow);
   return {
     w: color === 'w' ? b2.w | bit(to) : b2.w,
     b: color === 'b' ? b2.b | bit(to) : b2.b,

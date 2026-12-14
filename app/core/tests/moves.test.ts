@@ -47,4 +47,15 @@ describe('ходы по русским правилам', () => {
     const mv = generateMoves(bd, 'w').find(m => m.path[1] === to)!;
     expect((applyMove(bd, mv, 'w').k & bit(to)) !== 0).toBe(true);
   });
+
+  it('шашка остаётся дамкой после продолжения боя с последнего ряда', () => {
+    let bd = put(empty(), idx(1, 5), 'w');
+    bd = put(bd, idx(2, 6), 'b');
+    bd = put(bd, idx(5, 5), 'b');
+
+    const to = idx(6, 4);
+    const move = generateMoves(bd, 'w').find(m => m.path.at(-1) === to)!;
+    expect(move.path).toEqual([idx(1, 5), idx(3, 7), to]);
+    expect(applyMove(bd, move, 'w').k & bit(to)).toBe(bit(to));
+  });
 });

@@ -9,7 +9,7 @@
     ],
     "scripts": {
         "test": "vitest run",
-        "dev": "npm run dev -w web",
+        "dev": "npm run dev -w web --",
         "tune": "tsx cli/src/tune.ts"
     },
     "engines": {
