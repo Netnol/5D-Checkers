@@ -4,3 +4,6 @@ export * from './rng';
 export * from './types';
 export * from './game';
 export * from './setup';
+export * from './eval';
+export * from './optimizers/bellman';
+export * from './optimizers/random';

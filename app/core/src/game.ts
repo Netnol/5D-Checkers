@@ -35,9 +35,8 @@ export const sameMove = (a: BoardMove, b: BoardMove): boolean =>
   a.path.join('-') === b.path.join('-') &&
   [...a.captured].sort((x, y) => x - y).join(',') === [...b.captured].sort((x, y) => x - y).join(',');
 
-export function play(p: Position, mv: BoardMove): Position {
-  const legal = legalMoves(p).find(m => sameMove(m, mv));
-  if (!legal) throw new Error(`Недопустимый ход для ${p.turn}: ${JSON.stringify(mv)}`);
+// mv ОБЯЗАН быть из legalMoves(p) — для внутреннего поиска без повторной валидации
+export function playUnsafe(p: Position, legal: BoardMove): Position {
   const moverWasKing = (p.board.k & bit(legal.path[0])) !== 0;
   const victim: Color = p.turn === 'w' ? 'b' : 'w';
   const captured: Captured = { w: { ...p.captured.w }, b: { ...p.captured.b } };
@@ -53,6 +52,12 @@ export function play(p: Position, mv: BoardMove): Position {
     quietPlies: resets ? 0 : p.quietPlies + 1,
     history: [...p.history, key(board, turn)], captured,
   };
+}
+
+export function play(p: Position, mv: BoardMove): Position {
+  const legal = legalMoves(p).find(m => sameMove(m, mv));
+  if (!legal) throw new Error(`Недопустимый ход для ${p.turn}: ${JSON.stringify(mv)}`);
+  return playUnsafe(p, legal);
 }
 
 export function status(p: Position): Status {
