@@ -7,3 +7,4 @@ export * from './setup';
 export * from './eval';
 export * from './optimizers/bellman';
 export * from './optimizers/random';
+export * from './notation';
