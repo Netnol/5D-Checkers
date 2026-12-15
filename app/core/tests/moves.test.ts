@@ -58,4 +58,13 @@ describe('ходы по русским правилам', () => {
     expect(move.path).toEqual([idx(1, 5), idx(3, 7), to]);
     expect(applyMove(bd, move, 'w').k & bit(to)).toBe(bit(to));
   });
+
+  it('турецкий удар: две шашки по разные стороны дамки — за ход берётся только одна', () => {
+    const bd = put(put(put(empty(), idx(4, 4), 'w', true), idx(2, 2), 'b'), idx(5, 5), 'b');
+    const ms = generateMoves(bd, 'w');
+    expect(ms.length).toBeGreaterThan(0);
+    expect(ms.every(m => m.captured.length === 1)).toBe(true); // никогда не две
+    const taken = new Set(ms.map(m => m.captured[0]));
+    expect(taken.has(idx(2, 2)) && taken.has(idx(5, 5))).toBe(true); // обе достижимы, но по отдельности
+  });
 });
