@@ -1,0 +1,273 @@
+import { initial, bit, occ, bits } from './board';
+import type { Board, Color } from './board';
+import { generateMoves, applyMove } from './moves';
+import type { BoardMove } from './moves';
+import { emptyCaptured, sameMove, DRAW_QUIET_PLIES } from './game';
+import type { Captured } from './game';
+
+export interface Config5D {
+  charges: number;              // лимит t-прыжков на игрока
+  timeCapture: 'A' | 'B';       // A: приземление на ближайшего врага в прошлом; B: только пустые
+  lHop: boolean;                // перескок между таймлайнами
+  rescue: boolean;              // разрешать спасение доски, где у тебя нет фигур
+  drawByAgreement: boolean;     // ничья по соглашению
+  drawByQuietPlies: boolean;   // НОВОЕ: застой на всех досках → ничья
+}
+export const DEFAULT_CONFIG: Config5D = {
+  charges: 2, timeCapture: 'B', lHop: true, rescue: true,
+  drawByAgreement: true, drawByQuietPlies: true,
+};
+
+export interface BoardNode {
+  readonly board: Board; readonly turn: Color; readonly parent: BoardNode | null;
+  readonly ply: number; readonly timeline: number; readonly captured: Captured;
+  readonly quietPlies: number;   // тихие ходы дамкой подряд на этой доске
+}
+export type MatchResult = 'ongoing' | 'w' | 'b' | 'draw';
+export interface MatchState {
+  heads: Map<number, BoardNode>;
+  charges: { w: number; b: number };
+  turn: Color;
+  config: Config5D;
+  history: string[];
+  pendingClinch: Color | null;   // кому дано окно спасения
+  drawOffer: Color | null;
+  result: MatchResult;
+}
+export type SubMove =
+  | { kind: 'board'; timeline: number; move: BoardMove }
+  | { kind: 'pass'; timeline: number }
+  | { kind: 'timeJump'; timeline: number; square: number; toPly: number; capture: boolean }
+  | { kind: 'hop'; timeline: number; square: number; toTimeline: number };
+
+const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
+const removeAt = (b: Board, sq: number): Board =>
+  ({ w: b.w & ~bit(sq), b: b.b & ~bit(sq), k: b.k & ~bit(sq) });
+const addKing = (b: Board, c: Color, sq: number): Board =>
+  c === 'w' ? { ...b, w: b.w | bit(sq), k: b.k | bit(sq) } : { ...b, b: b.b | bit(sq), k: b.k | bit(sq) };
+
+export const timelineIds = (s: MatchState): number[] => [...s.heads.keys()].sort((a, b) => a - b);
+export const present = (s: MatchState): number => Math.min(...[...s.heads.values()].map(n => n.ply));
+
+// Ключ повторения: БЕЗ ply (иначе состояние никогда не повторится)
+export function stateKey(s: MatchState): string {
+  const parts = timelineIds(s).map(l => {
+    const h = s.heads.get(l)!;
+    return `${l}|${h.board.w >>> 0},${h.board.b >>> 0},${h.board.k >>> 0}|${h.turn}`;
+  });
+  return `${parts.join(';')}#${s.turn}#${s.charges.w},${s.charges.b}`;
+}
+
+export function startMatch(config: Config5D = DEFAULT_CONFIG): MatchState {
+  const root: BoardNode = { board: initial(), turn: 'w', parent: null, ply: 0, timeline: 0,
+                          captured: emptyCaptured(), quietPlies: 0 };
+  const s: MatchState = {
+    heads: new Map([[0, root]]), charges: { w: config.charges, b: config.charges }, turn: 'w',
+    config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+  };
+  s.history = [stateKey(s)];
+  return s;
+}
+
+export function nodeAtPly(head: BoardNode, ply: number): BoardNode | null {
+  let n: BoardNode | null = head;
+  while (n && n.ply > ply) n = n.parent;
+  return n && n.ply === ply ? n : null;
+}
+
+export function boardMoves(s: MatchState, l: number): BoardMove[] {
+  const h = s.heads.get(l);
+  return h && h.turn === s.turn && s.result === 'ongoing' ? generateMoves(h.board, s.turn) : [];
+}
+
+// путешествия (общие помощники работают для любого цвета — нужно для оценки выбитости)
+function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
+  const h = s.heads.get(l);
+  if (!h || s.charges[color] <= 0) return [];
+  const mine = color === 'w' ? h.board.w : h.board.b;
+  if (!(mine & h.board.k & bit(sq))) return [];
+  if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
+  const out: { ply: number; capture: boolean }[] = [];
+  let n = h.parent;
+  while (n) {
+    if (occ(n.board) & bit(sq)) {
+      const enemy = color === 'w' ? n.board.b : n.board.w;   // цвет читаем с доски В ПРОШЛОМ
+      if (s.config.timeCapture === 'A' && (enemy & bit(sq))) out.push({ ply: n.ply, capture: true });
+      break;                                                // первая занятая — стена
+    }
+    out.push({ ply: n.ply, capture: false });
+    n = n.parent;
+  }
+  return out;
+}
+export function timeTargets(s: MatchState, l: number, sq: number) {
+  const h = s.heads.get(l);
+  return h && h.turn === s.turn ? timeTargetsFor(s, l, sq, s.turn) : [];
+}
+
+function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): number[] {
+  if (!s.config.lHop) return [];
+  const h = s.heads.get(l);
+  if (!h || h.ply !== present(s)) return [];
+  const mine = color === 'w' ? h.board.w : h.board.b;
+  if (!(mine & h.board.k & bit(sq))) return [];
+  if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
+  const ids = timelineIds(s), i = ids.indexOf(l), out: number[] = [];
+  for (const j of [i - 1, i + 1]) {
+    if (j < 0 || j >= ids.length) continue;
+    const t = ids[j], th = s.heads.get(t)!;
+    if (th.ply !== present(s)) continue;
+    if (occ(th.board) & bit(sq)) continue;
+    const targetMine = color === 'w' ? th.board.w : th.board.b;
+    if (!s.config.rescue && targetMine === 0) continue;      // спасение запрещено
+    out.push(t);
+  }
+  return out;
+}
+export function hopTargets(s: MatchState, l: number, sq: number): number[] {
+  const h = s.heads.get(l);
+  return h && h.turn === s.turn ? hopTargetsFor(s, l, sq, s.turn) : [];
+}
+
+export function canPass(s: MatchState, l: number): boolean {
+  const h = s.heads.get(l);
+  if (!h || h.turn !== s.turn) return false;
+  if (generateMoves(h.board, s.turn).length > 0) return false;
+  const mine = s.turn === 'w' ? h.board.w : h.board.b;
+  for (const sq of bits(mine & h.board.k))
+    if (timeTargets(s, l, sq).length > 0 || hopTargets(s, l, sq).length > 0) return false;
+  return true;
+}
+
+export function isEliminated(s: MatchState, l: number, color: Color): boolean {
+  const h = s.heads.get(l)!;
+  if (generateMoves(h.board, color).length > 0) return false;
+  const mine = color === 'w' ? h.board.w : h.board.b;
+  for (const sq of bits(mine & h.board.k))
+    if (timeTargetsFor(s, l, sq, color).length > 0 || hopTargetsFor(s, l, sq, color).length > 0) return false;
+  return true;
+}
+
+export function scores(s: MatchState) {
+  let w = 0, b = 0;
+  for (const l of timelineIds(s)) {
+    if (isEliminated(s, l, 'b')) w += 2;
+    if (isEliminated(s, l, 'w')) b += 2;
+  }
+  return { w, b, possible: 2 * s.heads.size };
+}
+
+export const canEndTurn = (s: MatchState): boolean => {
+  const P = present(s);
+  for (const h of s.heads.values()) if (h.ply === P && h.turn === s.turn) return false;
+  return true;
+};
+
+function successor(h: BoardNode, board: Board, captured: Captured, quietPlies: number): BoardNode {
+  return { board, turn: other(h.turn), parent: h, ply: h.ply + 1, timeline: h.timeline, captured, quietPlies };
+}
+function addCaptured(c: Captured, victim: Color, board: Board, squares: number[]): Captured {
+  const out: Captured = { w: { ...c.w }, b: { ...c.b } };
+  for (const sq of squares) out[victim][(board.k & bit(sq)) ? 'kings' : 'men']++;
+  return out;
+}
+
+function endTurn(s: MatchState): MatchState {
+  const next: MatchState = { ...s, turn: other(s.turn), drawOffer: null };
+  const k = stateKey(next);
+  next.history = [...s.history, k];
+  if (next.history.filter(x => x === k).length >= 3) { next.result = 'draw'; return next; }
+  if (s.config.drawByQuietPlies && [...next.heads.values()].every(h => h.quietPlies >= DRAW_QUIET_PLIES)) {
+    next.result = 'draw'; return next;                       // застоялся весь мультивселенный
+  }
+  const sc = scores(next), half = sc.possible / 2;
+  if (next.pendingClinch && sc[next.pendingClinch] > half) { next.result = next.pendingClinch; return next; }
+  next.pendingClinch = sc.w > half ? 'w' : sc.b > half ? 'b' : null;
+  return next;
+}
+
+export function legalSubMoves(s: MatchState, l: number): SubMove[] {
+  if (s.result !== 'ongoing') return [];
+  const out: SubMove[] = boardMoves(s, l).map(move => ({ kind: 'board', timeline: l, move }));
+  const h = s.heads.get(l);
+  if (h && h.turn === s.turn) {
+    const mine = s.turn === 'w' ? h.board.w : h.board.b;
+    for (const sq of bits(mine & h.board.k)) {
+      for (const t of timeTargets(s, l, sq))
+        out.push({ kind: 'timeJump', timeline: l, square: sq, toPly: t.ply, capture: t.capture });
+      for (const to of hopTargets(s, l, sq))
+        out.push({ kind: 'hop', timeline: l, square: sq, toTimeline: to });
+    }
+    if (canPass(s, l)) out.push({ kind: 'pass', timeline: l });
+  }
+  return out;
+}
+
+export function applySubMove(s: MatchState, mv: SubMove): MatchState {
+  if (s.result !== 'ongoing') throw new Error('Матч завершён');
+  const h = s.heads.get(mv.timeline);
+  if (!h || h.turn !== s.turn) throw new Error(`На таймлайне ${mv.timeline} не очередь ${s.turn}`);
+  const heads = new Map(s.heads), charges = { ...s.charges };
+
+  if (mv.kind === 'board') {
+    const legal = generateMoves(h.board, s.turn).find(m => sameMove(m, mv.move));
+    if (!legal) throw new Error('Недопустимый ход по доске');
+    const wasKing = (h.board.k & bit(legal.path[0])) !== 0;
+    const q = legal.captured.length > 0 || !wasKing ? 0 : h.quietPlies + 1;
+    const cap = addCaptured(h.captured, other(s.turn), h.board, legal.captured);
+    heads.set(mv.timeline, successor(h, applyMove(h.board, legal, s.turn), cap, q));
+  } else if (mv.kind === 'pass') {
+    if (!canPass(s, mv.timeline)) throw new Error('Пас разрешён только при отсутствии ходов');
+    heads.set(mv.timeline, successor(h, h.board, h.captured, h.quietPlies + 1)); // пас = тихий полуход
+  } else if (mv.kind === 'timeJump') {
+    const t = timeTargets(s, mv.timeline, mv.square).find(x => x.ply === mv.toPly && x.capture === mv.capture);
+    if (!t) throw new Error('Недопустимый прыжок во времени');
+    const target = nodeAtPly(h, mv.toPly)!;
+    const ids = timelineIds(s);
+    const newL = s.turn === 'w' ? Math.max(...ids) + 1 : Math.min(...ids) - 1;
+    let bb = target.board, cap = target.captured;
+    if (t.capture) { cap = addCaptured(cap, other(s.turn), bb, [mv.square]); bb = removeAt(bb, mv.square); }
+    heads.set(newL, { board: addKing(bb, s.turn, mv.square), turn: other(s.turn), parent: target,
+                      ply: target.ply + 1, timeline: newL, captured: cap,
+                      quietPlies: t.capture ? 0 : target.quietPlies + 1 });
+    heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
+    charges[s.turn]--;
+  } else {
+    if (!hopTargets(s, mv.timeline, mv.square).includes(mv.toTimeline))
+      throw new Error('Недопустимый перескок между таймлайнами');
+    const th = heads.get(mv.toTimeline)!;
+    heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
+    heads.set(mv.toTimeline, successor(th, addKing(th.board, s.turn, mv.square), th.captured, th.quietPlies + 1));
+  }
+
+  const next: MatchState = { ...s, heads, charges };
+  return canEndTurn(next) ? endTurn(next) : next;
+}
+
+export function offerDraw(s: MatchState): MatchState {
+  if (!s.config.drawByAgreement) throw new Error('Ничья по соглашению отключена');
+  if (s.result !== 'ongoing') throw new Error('Матч завершён');
+  return { ...s, drawOffer: s.turn };
+}
+export function acceptDraw(s: MatchState): MatchState {
+  if (!s.drawOffer || s.drawOffer === s.turn) throw new Error('Нет предложения ничьей от соперника');
+  return { ...s, result: 'draw', drawOffer: null };
+}
+export const declineDraw = (s: MatchState): MatchState => ({ ...s, drawOffer: null });
+
+export const quietPliesMin = (s: MatchState): number =>
+  Math.min(...[...s.heads.values()].map(h => h.quietPlies));
+
+// Лента досок таймлайна от корня к голове — для отрисовки истории
+export function timelineHistory(head: BoardNode): BoardNode[] {
+  const out: BoardNode[] = [];
+  let n: BoardNode | null = head;
+  while (n) { out.push(n); n = n.parent; }
+  return out.reverse();
+}
+
+// Доски, на которых игрок ОБЯЗАН ещё походить, прежде чем ход передастся
+export const pendingBoards = (s: MatchState): number[] => {
+  const P = present(s);
+  return timelineIds(s).filter(l => { const h = s.heads.get(l)!; return h.ply === P && h.turn === s.turn; });
+};

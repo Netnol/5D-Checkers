@@ -1,0 +1,221 @@
+import { describe, it, expect } from 'vitest';
+import { startMatch, present, boardMoves, timeTargets, hopTargets, canPass, applySubMove,
+         legalSubMoves, scores, isEliminated, offerDraw, acceptDraw, stateKey, DEFAULT_CONFIG } from '../src/state';
+import type { BoardNode, MatchState, Config5D } from '../src/state';
+import { empty, put, idx, bit, initial } from '../src/board';
+import type { Board, Color } from '../src/board';
+import { emptyCaptured } from '../src/game';
+
+const node = (board: Board, turn: Color, ply: number, parent: BoardNode | null,
+              timeline = 0, quietPlies = 0): BoardNode =>
+  ({ board, turn, parent, ply, timeline, captured: emptyCaptured(), quietPlies });
+
+const match = (heads: BoardNode | BoardNode[], turn: Color = 'w', cfg?: Partial<Config5D>): MatchState => {
+  const arr = Array.isArray(heads) ? heads : [heads];
+  const config = { ...DEFAULT_CONFIG, ...cfg };
+  const s: MatchState = {
+    heads: new Map(arr.map(h => [h.timeline, h])),
+    charges: { w: config.charges, b: config.charges }, turn, config,
+    history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+  };
+  s.history = [stateKey(s)];
+  return s;
+};
+
+// история: на ply0 клетка a1 пуста, на ply1 (голова) там белая дамка
+const history = (middle?: Board) => {
+  const b0 = put(put(empty(), idx(4, 4), 'w', true), idx(2, 2), 'w');
+  const n0 = node(b0, 'b', 0, null);
+  const n1 = middle ? node(middle, 'w', 1, n0) : null;
+  const bHead = put(put(empty(), idx(0, 0), 'w', true), idx(2, 2), 'w');
+  return node(bHead, 'w', n1 ? 2 : 1, n1 ?? n0);
+};
+
+describe('5D: мультивселенная и прыжки во времени', () => {
+  it('старт: один таймлайн, present 0, 7 ходов, заряды 2/2', () => {
+    const s = startMatch();
+    expect(s.heads.size).toBe(1);
+    expect(present(s)).toBe(0);
+    expect(boardMoves(s, 0).length).toBe(7);
+    expect(s.charges).toEqual({ w: 2, b: 2 });
+  });
+
+  it('ход по доске продвигает голову и передаёт очередь', () => {
+    const s = startMatch();
+    const mv = legalSubMoves(s, 0)[0];
+    const s2 = applySubMove(s, mv);
+    expect(s2.heads.get(0)!.ply).toBe(1);
+    expect(s2.turn).toBe('b');
+  });
+
+  it('прыгать может только дамка', () => {
+    expect(timeTargets(startMatch(), 0, idx(2, 2))).toEqual([]);
+  });
+
+  it('t-прыжок создаёт ветку, тратит заряд, дамка исчезает с исходной доски', () => {
+    const s = match(history());
+    const targets = timeTargets(s, 0, idx(0, 0));
+    expect(targets).toEqual([{ ply: 0, capture: false }]);
+    const s2 = applySubMove(s, { kind: 'timeJump', timeline: 0, square: idx(0, 0), toPly: 0, capture: false });
+    expect(s2.heads.size).toBe(2);
+    expect(s2.heads.has(1)).toBe(true);                       // белые ветвят вверх
+    expect(s2.charges.w).toBe(1);
+    expect(s2.heads.get(1)!.board.w & bit(idx(0, 0))).not.toBe(0);
+    expect(s2.heads.get(0)!.board.w & bit(idx(0, 0))).toBe(0);
+    expect(present(s2)).toBe(1);
+    expect(s2.turn).toBe('b');                                 // прыжок стоит темпа
+  });
+
+  it('занятая клетка в прошлом — стена (режим B) и мишень (режим A)', () => {
+    const blocked = put(empty(), idx(0, 0), 'b');
+    const head = history(blocked);
+    expect(timeTargets(match(head), 0, idx(0, 0))).toEqual([]);
+    expect(timeTargets(match(head, 'w', { timeCapture: 'A' }), 0, idx(0, 0)))
+      .toEqual([{ ply: 1, capture: true }]);
+  });
+
+  it('есть обязательный бой на доске — прыгать нельзя', () => {
+    const b = put(put(empty(), idx(0, 0), 'w', true), idx(3, 3), 'b');
+    const head = node(b, 'w', 1, node(empty(), 'b', 0, null));
+    expect(timeTargets(match(head), 0, idx(0, 0))).toEqual([]);
+  });
+
+  it('нет ходов — доступен пас, он продвигает доску', () => {
+    let b = put(empty(), idx(0, 0), 'w');
+    b = put(b, idx(1, 1), 'b'); b = put(b, idx(2, 2), 'b');
+    const s = match(node(b, 'w', 5, null));
+    expect(canPass(s, 0)).toBe(true);
+    const s2 = applySubMove(s, { kind: 'pass', timeline: 0 });
+    expect(s2.heads.get(0)!.ply).toBe(6);
+    expect(s2.turn).toBe('b');
+  });
+});
+
+const kingBoard = put(put(put(empty(), idx(0, 0), 'w', true), idx(2, 2), 'w'), idx(7, 7), 'b');
+const plainBoard = put(put(empty(), idx(4, 4), 'w'), idx(7, 7), 'b');
+const twoHeads = (b0: Board, b1: Board, ply = 5) =>
+  [node(b0, 'w', ply, null, 0), node(b1, 'w', ply, null, 1)];
+
+describe('5D: настройки', () => {
+  it('charges = 0 запрещает прыжки', () => {
+    expect(timeTargets(match(history(), 'w', { charges: 0 }), 0, idx(0, 0))).toEqual([]);
+  });
+  it('режим A берёт только БЛИЖАЙШУЮ фигуру в прошлом', () => {
+    const enemy = put(empty(), idx(0, 0), 'b');
+    const n0 = node(enemy, 'b', 0, null);
+    const n1 = node(enemy, 'w', 1, n0);
+    const head = node(put(put(empty(), idx(0, 0), 'w', true), idx(2, 2), 'w'), 'w', 2, n1);
+    expect(timeTargets(match(head, 'w', { timeCapture: 'A' }), 0, idx(0, 0)))
+      .toEqual([{ ply: 1, capture: true }]);
+  });
+  it('lHop = false запрещает перескок', () => {
+    const s = match(twoHeads(kingBoard, plainBoard), 'w', { lHop: false });
+    expect(hopTargets(s, 0, idx(0, 0))).toEqual([]);
+  });
+  it('rescue = false запрещает прыжок на доску без своих фигур', () => {
+    const boards = twoHeads(kingBoard, put(empty(), idx(7, 7), 'b'));
+    expect(hopTargets(match(boards, 'w', { rescue: true }), 0, idx(0, 0))).toEqual([1]);
+    expect(hopTargets(match(boards, 'w', { rescue: false }), 0, idx(0, 0))).toEqual([]);
+  });
+  it('drawByAgreement = false запрещает предложение ничьей', () => {
+    expect(() => offerDraw(match(node(kingBoard, 'w', 5, null), 'w', { drawByAgreement: false }))).toThrow();
+  });
+});
+
+describe('5D: перескок, очки, клинч, ничья', () => {
+  it('l-перескок — ход на ОБЕИХ досках, без заряда и без ветки', () => {
+    const s = match(twoHeads(kingBoard, plainBoard));
+    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1 });
+    expect(s2.heads.size).toBe(2);
+    expect(s2.heads.get(0)!.ply).toBe(6);
+    expect(s2.heads.get(1)!.ply).toBe(6);
+    expect(s2.heads.get(0)!.board.w & bit(idx(0, 0))).toBe(0);
+    expect(s2.heads.get(1)!.board.w & bit(idx(0, 0))).not.toBe(0);
+    expect(s2.charges.w).toBe(2);
+  });
+  it('перескок только между головами в present и на пустую клетку', () => {
+    const far = [node(kingBoard, 'w', 5, null, 0), node(plainBoard, 'w', 6, null, 1)];
+    expect(hopTargets(match(far), 0, idx(0, 0))).toEqual([]);
+    const occupied = twoHeads(kingBoard, put(plainBoard, idx(0, 0), 'b'));
+    expect(hopTargets(match(occupied), 0, idx(0, 0))).toEqual([]);
+  });
+  it('спасение отзывает очки', () => {
+    const s = match(twoHeads(kingBoard, put(empty(), idx(7, 7), 'b')));
+    expect(isEliminated(s, 1, 'w')).toBe(true);
+    expect(scores(s).b).toBe(2);
+    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1 });
+    expect(isEliminated(s2, 1, 'w')).toBe(false);
+    expect(scores(s2).b).toBe(0);
+  });
+  it('клинч даёт окно спасения в один ход', () => {
+    let s = match(twoHeads(put(empty(), idx(2, 2), 'w'), put(empty(), idx(4, 4), 'w')));
+
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);   // белые ходят на таймлайне 0
+    s = applySubMove(s, legalSubMoves(s, 1)[0]);   // и на таймлайне 1 → ход передан чёрным
+
+    expect(s.result).toBe('ongoing');              // порог пройден, но окно спасения открыто
+    expect(s.pendingClinch).toBe('w');
+
+    s = applySubMove(s, { kind: 'pass', timeline: 0 });  // у чёрных нет фигур — пасуют
+    s = applySubMove(s, { kind: 'pass', timeline: 1 });
+
+    expect(s.result).toBe('w');                    // не спаслись — клинч зафиксирован
+  });
+  it('ничья по соглашению', () => {
+    const offered = offerDraw(match(node(kingBoard, 'w', 5, null)));
+    expect(acceptDraw({ ...offered, turn: 'b' }).result).toBe('draw');
+  });
+});
+
+const kingsBoard = put(put(empty(), idx(0, 0), 'w', true), idx(7, 7), 'b', true);
+const stale = (q0: number, q1: number) =>
+  [node(kingsBoard, 'w', 5, null, 0, q0), node(kingsBoard, 'w', 5, null, 1, q1)];
+
+describe('5D: правило застоя', () => {
+  it('тихий ход дамкой увеличивает счётчик', () => {
+    let s = match(stale(0, 0));
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    expect(s.heads.get(0)!.quietPlies).toBe(1);
+  });
+
+  it('взятие сбрасывает счётчик', () => {
+    const b = put(put(empty(), idx(0, 0), 'w', true), idx(3, 3), 'b');
+    let s = match(node(b, 'w', 5, null, 0, 10));
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    expect(s.heads.get(0)!.quietPlies).toBe(0);
+  });
+
+  it('ход простой сбрасывает счётчик', () => {
+    const b = put(put(empty(), idx(2, 2), 'w'), idx(7, 7), 'b', true);
+    let s = match(node(b, 'w', 5, null, 0, 10));
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    expect(s.heads.get(0)!.quietPlies).toBe(0);
+  });
+
+  it('пас считается тихим полуходом', () => {
+    let s = match(node(put(empty(), idx(7, 7), 'b', true), 'w', 5, null, 0, 5));
+    s = applySubMove(s, { kind: 'pass', timeline: 0 });
+    expect(s.heads.get(0)!.quietPlies).toBe(6);
+  });
+
+  it('застой на ВСЕХ досках → ничья', () => {
+    let s = match(stale(29, 29));
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    s = applySubMove(s, legalSubMoves(s, 1)[0]);
+    expect(s.result).toBe('draw');
+  });
+
+  it('застой только на одной доске → игра продолжается', () => {
+    let s = match(stale(29, 0));
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    s = applySubMove(s, legalSubMoves(s, 1)[0]);
+    expect(s.result).toBe('ongoing');
+  });
+
+  it('drawByQuietPlies = false отключает правило', () => {
+    let s = match(stale(29, 29), 'w', { drawByQuietPlies: false });
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    s = applySubMove(s, legalSubMoves(s, 1)[0]);
+    expect(s.result).toBe('ongoing');
+  });
+});
