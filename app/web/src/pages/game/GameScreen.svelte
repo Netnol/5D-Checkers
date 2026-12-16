@@ -6,12 +6,17 @@
   import { toGameView } from '../../entities/game'
   import { playBoardMove, previewCapture } from '../../entities/game/model/boardMove'
   import type { BoardMoveView } from '../../entities/game/model/types'
+  import BoardLinksPreview from '../../features/board-links/BoardLinksPreview.svelte'
+  import BoardViewport from '../../features/movement/BoardViewport.svelte'
 
   let position = $state.raw(start())
   let mode = $state<'local' | 'computer'>('local')
   let path = $state.raw<SquareCoord[]>([])
+  let showLinks = $state(false)
+  let rearranged = $state(false)
 
   const game = $derived(toGameView(position))
+  const turnFrame = $derived(game.status === 'ongoing' ? (game.turn === 'w' ? 'player' : 'opponent') : undefined)
   const computerTurn = $derived(mode === 'computer' && game.turn === 'b' && game.status === 'ongoing')
   const interactive = $derived(game.status === 'ongoing' && !computerTurn)
   const matchingMoves = $derived(path.length === 0 ? [] : game.legalMoves.filter(move =>
@@ -65,7 +70,7 @@
   }
 
   $effect(() => {
-    if (!computerTurn) return
+    if (showLinks || !computerTurn) return
 
     const moves = game.legalMoves
     const computerMove = moves[Math.floor(Math.random() * moves.length)]
@@ -83,41 +88,67 @@
     <p class="game-status" role="status">{statusText}</p>
   </header>
 
-  <div class="board-area">
-    <Board
-      board={preview?.board ?? game.board}
-      {origins}
-      {destinations}
-      captured={preview?.captured ?? []}
-      selected={path.at(-1)}
-      {interactive}
-      onSelect={selectSquare}
-    />
+  <div class="game-map">
+    {#if showLinks}
+      <BoardViewport>
+        <BoardLinksPreview {rearranged} />
+      </BoardViewport>
+    {:else}
+      <BoardViewport>
+        <Board
+          board={preview?.board ?? game.board}
+          {origins}
+          {destinations}
+          captured={preview?.captured ?? []}
+          selected={path.at(-1)}
+          {interactive}
+          {turnFrame}
+          onSelect={selectSquare}
+        />
+      </BoardViewport>
+    {/if}
   </div>
 
   <div class="game-controls">
-    <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
-      <option value="local">На двоих</option>
-      <option value="computer">Против компьютера</option>
-    </select>
-    <button class="wood-button" type="button" onclick={restart}>Новая партия</button>
+    {#if showLinks}
+      <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
+      <button class="wood-button" type="button" onclick={() => showLinks = false}>К партии</button>
+    {:else}
+      <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
+        <option value="local">На двоих</option>
+        <option value="computer">Против компьютера</option>
+      </select>
+      <button class="wood-button" type="button" onclick={restart}>Новая партия</button>
+      <button class="wood-button" type="button" onclick={() => showLinks = true}>Схема досок</button>
+    {/if}
   </div>
 </main>
 
 <style>
   .game-screen {
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    isolation: isolate;
     grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
     gap: clamp(0.75rem, 2vh, 1.25rem);
+  }
+
+  .game-map {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
   .game-header,
   .game-controls {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
+    pointer-events: none;
   }
 
   .game-header {
@@ -137,11 +168,6 @@
     font-weight: 800;
   }
 
-  .board-area {
-    display: grid;
-    place-items: center;
-  }
-
   .back-button,
   .game-controls .wood-button {
     display: inline-flex;
@@ -154,6 +180,7 @@
     font-weight: 800;
     line-height: 1.2;
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .back-button span {

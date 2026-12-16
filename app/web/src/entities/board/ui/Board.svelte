@@ -1,5 +1,5 @@
 <script lang="ts">
-  import boardArtwork from '../../../assets/game-board.png'
+  import boardArtwork from '../../../assets/game-board-flat.webp'
   import blackKing from '../../../assets/king-black.png'
   import whiteKing from '../../../assets/king-white.png'
   import blackPiece from '../../../assets/piece-black.png'
@@ -14,18 +14,20 @@
     captured: readonly SquareCoord[]
     selected: SquareCoord | undefined
     interactive: boolean
+    turnFrame?: 'player' | 'opponent'
     onSelect: (square: SquareCoord) => void
   }
 
-  let { board, origins, destinations, captured, selected, interactive, onSelect }: Props = $props()
+  let { board, origins, destinations, captured, selected, interactive, turnFrame, onSelect }: Props = $props()
 
+  const files = 'abcdefgh'
   const artwork = {
     w: { man: whitePiece, king: whiteKing },
     b: { man: blackPiece, king: blackKing },
   }
 
   function squareLabel({ x, y, piece }: Square, destination: boolean): string {
-    const name = `${'abcdefgh'[x]}${y + 1}`
+    const name = `${files[x]}${y + 1}`
     if (destination) return `${name}, сюда можно пойти`
     if (!piece) return name
 
@@ -35,59 +37,106 @@
   }
 </script>
 
-<div class="board" role="group" aria-label="Шашечная доска 8 на 8">
-  <img class="board-artwork" src={boardArtwork} alt="" width="1536" height="1024" draggable="false" />
+<div
+  class="board"
+  class:player-turn={turnFrame === 'player'}
+  class:opponent-turn={turnFrame === 'opponent'}
+  role="group"
+  aria-label="Шашечная доска 8 на 8"
+>
+  <img class="board-artwork" src={boardArtwork} alt="" width="1293" height="1216" draggable="false" />
 
-  <div class="squares">
-    {#each board.squares as square (`${square.x},${square.y}`)}
-      {#if square.playable}
-        {@const origin = origins.some(coord => sameSquare(coord, square))}
-        {@const destination = destinations.some(coord => sameSquare(coord, square))}
-        {@const active = sameSquare(selected, square)}
-        <button
-          class="square"
-          class:origin
-          class:destination
-          class:active
-          class:captured={captured.some(coord => sameSquare(coord, square))}
-          style:grid-column={square.x + 1}
-          style:grid-row={8 - square.y}
-          type="button"
-          disabled={!interactive}
-          tabindex={origin || destination || active ? 0 : -1}
-          aria-label={squareLabel(square, destination)}
-          aria-pressed={active}
-          onclick={() => onSelect(square)}
-        >
-          {#if square.piece}
-            <img class="piece" src={artwork[square.piece.color][square.piece.kind]} alt="" draggable="false" />
-          {/if}
-        </button>
-      {/if}
-    {/each}
+  <div class="playfield">
+    <div class="squares">
+      {#each board.squares as square (`${square.x},${square.y}`)}
+        {#if square.playable}
+          {@const origin = origins.some(coord => sameSquare(coord, square))}
+          {@const destination = destinations.some(coord => sameSquare(coord, square))}
+          {@const active = sameSquare(selected, square)}
+          <button
+            class="square"
+            class:origin
+            class:destination
+            class:active
+            class:captured={captured.some(coord => sameSquare(coord, square))}
+            style:grid-column={square.x + 1}
+            style:grid-row={8 - square.y}
+            type="button"
+            disabled={!interactive}
+            tabindex={origin || destination || active ? 0 : -1}
+            aria-label={squareLabel(square, destination)}
+            aria-pressed={active}
+            onclick={() => onSelect(square)}
+          >
+            {#if square.piece}
+              <img class="piece" src={artwork[square.piece.color][square.piece.kind]} alt="" draggable="false" />
+            {/if}
+          </button>
+        {/if}
+      {/each}
+    </div>
   </div>
+
+  {#if turnFrame}
+    <div class="turn-frame" aria-hidden="true"></div>
+  {/if}
 </div>
 
 <style>
   .board {
+    /* Track widths and heights measured from the artwork, in source pixels. */
+    --board-columns: 152fr 145fr 144fr 145fr 144fr 148fr 144fr 150fr;
+    --board-rows: 151fr 142fr 139fr 135fr 131fr 130fr 131fr 137fr;
+    /* The visible board starts at (11, 9) and ends at (1282, 1202). */
+    --artwork-inset: calc(100% * 9 / 1216) calc(100% * 11 / 1293) calc(100% * 14 / 1216) calc(100% * 11 / 1293);
+    --board-radius: calc(100% * 36 / 1271) / calc(100% * 36 / 1193);
     position: relative;
-    width: min(100%, 40rem, 72dvh);
-    aspect-ratio: 1100 / 1024;
+    width: min(calc(100% - 1.5rem), 40rem, 72dvh);
   }
 
   .board-artwork {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    clip-path: inset(var(--artwork-inset) round var(--board-radius));
+  }
+
+  .playfield {
+    position: absolute;
+    /* Fit the playable part of the artwork inside the printed coordinates. */
+    inset: calc(100% * 16 / 1216) calc(100% * 18 / 1293) calc(100% * 104 / 1216) calc(100% * 103 / 1293);
+  }
+
+  .player-turn {
+    --frame-color: #589851;
+    --frame-edge: #254e29;
+  }
+
+  .opponent-turn {
+    --frame-color: #797d7e;
+    --frame-edge: #343a3c;
+  }
+
+  .turn-frame {
+    position: absolute;
+    inset: var(--artwork-inset);
+    border-radius: var(--board-radius);
+    box-shadow: 0 0 0 8px var(--frame-edge), 0 0 0 40px var(--frame-color), 0 0 0 45px var(--frame-edge);
+    pointer-events: none;
+    transition: box-shadow 280ms ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .turn-frame {
+      transition: none;
+    }
   }
 
   .squares {
     position: absolute;
-    /* Original playfield bounds mapped to the 1100px-wide center crop. */
-    inset: 10.55% 14.55% 12.99% 14.45%;
+    inset: 0;
     display: grid;
-    grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+    grid-template: var(--board-rows) / var(--board-columns);
   }
 
   .square {
