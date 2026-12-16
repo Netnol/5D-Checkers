@@ -5,18 +5,32 @@ import type { BoardMove } from './moves';
 import { emptyCaptured, sameMove, DRAW_QUIET_PLIES } from './game';
 import type { Captured } from './game';
 
+export type BranchingMode = 'charges' | 'imbalance';
 export interface Config5D {
-  charges: number;              // лимит t-прыжков на игрока
-  timeCapture: 'A' | 'B';       // A: приземление на ближайшего врага в прошлом; B: только пустые
-  lHop: boolean;                // перескок между таймлайнами
-  rescue: boolean;              // разрешать спасение доски, где у тебя нет фигур
-  drawByAgreement: boolean;     // ничья по соглашению
-  drawByQuietPlies: boolean;   // НОВОЕ: застой на всех досках → ничья
+  branching: { mode: BranchingMode; limit: number };  // limit > 0 в обоих режимах
+  timeCapture: 'A' | 'B'; // A: приземление на ближайшего врага в прошлом; B: только пустые
+  lHop: boolean; // перескок между таймлайнами
+  rescue: boolean; // разрешать спасение доски, где у тебя нет фигур
+  drawByAgreement: boolean; // ничья по соглашению
+  drawByQuietPlies: boolean; // застой на всех досках → ничья
+  maxTimelines: number;                                // технический предохранитель
 }
 export const DEFAULT_CONFIG: Config5D = {
-  charges: 2, timeCapture: 'B', lHop: true, rescue: true,
-  drawByAgreement: true, drawByQuietPlies: true,
+  branching: { mode: 'charges', limit: 2 },
+  timeCapture: 'B', lHop: true, rescue: true,
+  drawByAgreement: true, drawByQuietPlies: true, maxTimelines: 12,
 };
+
+export function validateConfig(c: Config5D): string[] {
+  const e: string[] = [];
+  if (c.branching.mode !== 'charges' && c.branching.mode !== 'imbalance')
+    e.push('branching.mode должен быть "charges" или "imbalance"');
+  if (!Number.isInteger(c.branching.limit) || c.branching.limit <= 0)
+    e.push('branching.limit должен быть целым числом больше 0');
+  if (!Number.isInteger(c.maxTimelines) || c.maxTimelines < 2)
+    e.push('maxTimelines должен быть целым числом ≥ 2');
+  return e;
+}
 
 export interface BoardNode {
   readonly board: Board; readonly turn: Color; readonly parent: BoardNode | null;
@@ -33,6 +47,9 @@ export interface MatchState {
   pendingClinch: Color | null;   // кому дано окно спасения
   drawOffer: Color | null;
   result: MatchResult;
+  created: { w: number; b: number };   // сколько веток создал каждый
+  owners: Map<number, Color>;          // l → создатель (корня тут нет)
+  order: number[];                     // порядок создания веток
 }
 export type SubMove =
   | { kind: 'board'; timeline: number; move: BoardMove }
@@ -47,7 +64,25 @@ const addKing = (b: Board, c: Color, sq: number): Board =>
   c === 'w' ? { ...b, w: b.w | bit(sq), k: b.k | bit(sq) } : { ...b, b: b.b | bit(sq), k: b.k | bit(sq) };
 
 export const timelineIds = (s: MatchState): number[] => [...s.heads.keys()].sort((a, b) => a - b);
-export const present = (s: MatchState): number => Math.min(...[...s.heads.values()].map(n => n.ply));
+export const present = (s: MatchState): number =>
+  Math.min(...activeTimelines(s).map(l => s.heads.get(l)!.ply));
+
+export function inactiveTimelines(s: MatchState): number[] {
+  if (s.config.branching.mode !== 'imbalance') return [];
+  const limit = s.config.branching.limit;
+  const exW = Math.max(0, s.created.w - s.created.b - limit);
+  const exB = Math.max(0, s.created.b - s.created.w - limit);
+  const wOwn = s.order.filter(l => s.owners.get(l) === 'w');
+  const bOwn = s.order.filter(l => s.owners.get(l) === 'b');
+  const out: number[] = [];
+  if (exW > 0) out.push(...wOwn.slice(wOwn.length - exW));   // последние созданные
+  if (exB > 0) out.push(...bOwn.slice(bOwn.length - exB));
+  return out;
+}
+export const activeTimelines = (s: MatchState): number[] => {
+  const off = new Set(inactiveTimelines(s));
+  return timelineIds(s).filter(l => !off.has(l));
+};
 
 // Ключ повторения: БЕЗ ply (иначе состояние никогда не повторится)
 export function stateKey(s: MatchState): string {
@@ -55,15 +90,21 @@ export function stateKey(s: MatchState): string {
     const h = s.heads.get(l)!;
     return `${l}|${h.board.w >>> 0},${h.board.b >>> 0},${h.board.k >>> 0}|${h.turn}`;
   });
-  return `${parts.join(';')}#${s.turn}#${s.charges.w},${s.charges.b}`;
+  return `${parts.join(';')}#${s.turn}#${s.charges.w},${s.charges.b}#${s.created.w},${s.created.b}`;
 }
 
 export function startMatch(config: Config5D = DEFAULT_CONFIG): MatchState {
+  const errs = validateConfig(config);
+  if (errs.length) throw new Error(`Некорректная конфигурация: ${errs.join('; ')}`);
   const root: BoardNode = { board: initial(), turn: 'w', parent: null, ply: 0, timeline: 0,
-                          captured: emptyCaptured(), quietPlies: 0 };
+                            captured: emptyCaptured(), quietPlies: 0 };
+  const free = config.branching.mode === 'imbalance';
   const s: MatchState = {
-    heads: new Map([[0, root]]), charges: { w: config.charges, b: config.charges }, turn: 'w',
-    config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    heads: new Map([[0, root]]),
+    charges: free ? { w: Infinity, b: Infinity }
+                  : { w: config.branching.limit, b: config.branching.limit },
+    turn: 'w', config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    created: { w: 0, b: 0 }, owners: new Map(), order: [],
   };
   s.history = [stateKey(s)];
   return s;
@@ -83,7 +124,7 @@ export function boardMoves(s: MatchState, l: number): BoardMove[] {
 // путешествия (общие помощники работают для любого цвета — нужно для оценки выбитости)
 function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
-  if (!h || s.charges[color] <= 0) return [];
+  if (!h || s.charges[color] <= 0 || s.heads.size >= s.config.maxTimelines) return [];
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
@@ -159,7 +200,10 @@ export function scores(s: MatchState) {
 
 export const canEndTurn = (s: MatchState): boolean => {
   const P = present(s);
-  for (const h of s.heads.values()) if (h.ply === P && h.turn === s.turn) return false;
+  for (const l of activeTimelines(s)) {
+    const h = s.heads.get(l)!;
+    if (h.ply === P && h.turn === s.turn) return false;
+  }
   return true;
 };
 
@@ -177,8 +221,9 @@ function endTurn(s: MatchState): MatchState {
   const k = stateKey(next);
   next.history = [...s.history, k];
   if (next.history.filter(x => x === k).length >= 3) { next.result = 'draw'; return next; }
-  if (s.config.drawByQuietPlies && [...next.heads.values()].every(h => h.quietPlies >= DRAW_QUIET_PLIES)) {
-    next.result = 'draw'; return next;                       // застоялся весь мультивселенный
+  if (s.config.drawByQuietPlies &&
+    activeTimelines(next).every(l => next.heads.get(l)!.quietPlies >= DRAW_QUIET_PLIES)) {
+    next.result = 'draw'; return next; // застоялся весь мультивселенный
   }
   const sc = scores(next), half = sc.possible / 2;
   if (next.pendingClinch && sc[next.pendingClinch] > half) { next.result = next.pendingClinch; return next; }
@@ -208,6 +253,7 @@ export function applySubMove(s: MatchState, mv: SubMove): MatchState {
   const h = s.heads.get(mv.timeline);
   if (!h || h.turn !== s.turn) throw new Error(`На таймлайне ${mv.timeline} не очередь ${s.turn}`);
   const heads = new Map(s.heads), charges = { ...s.charges };
+  const created = { ...s.created }, owners = new Map(s.owners), order = [...s.order];
 
   if (mv.kind === 'board') {
     const legal = generateMoves(h.board, s.turn).find(m => sameMove(m, mv.move));
@@ -231,6 +277,7 @@ export function applySubMove(s: MatchState, mv: SubMove): MatchState {
                       ply: target.ply + 1, timeline: newL, captured: cap,
                       quietPlies: t.capture ? 0 : target.quietPlies + 1 });
     heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
+    created[s.turn]++; owners.set(newL, s.turn); order.push(newL);
     charges[s.turn]--;
   } else {
     if (!hopTargets(s, mv.timeline, mv.square).includes(mv.toTimeline))
@@ -240,7 +287,7 @@ export function applySubMove(s: MatchState, mv: SubMove): MatchState {
     heads.set(mv.toTimeline, successor(th, addKing(th.board, s.turn, mv.square), th.captured, th.quietPlies + 1));
   }
 
-  const next: MatchState = { ...s, heads, charges };
+  const next: MatchState = { ...s, heads, charges, created, owners, order };
   return canEndTurn(next) ? endTurn(next) : next;
 }
 
@@ -269,5 +316,7 @@ export function timelineHistory(head: BoardNode): BoardNode[] {
 // Доски, на которых игрок ОБЯЗАН ещё походить, прежде чем ход передастся
 export const pendingBoards = (s: MatchState): number[] => {
   const P = present(s);
-  return timelineIds(s).filter(l => { const h = s.heads.get(l)!; return h.ply === P && h.turn === s.turn; });
+  return activeTimelines(s).filter(l => {
+    const h = s.heads.get(l)!; return h.ply === P && h.turn === s.turn;
+  });
 };

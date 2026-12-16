@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { startMatch, present, boardMoves, timeTargets, hopTargets, canPass, applySubMove,
-         legalSubMoves, scores, isEliminated, offerDraw, acceptDraw, stateKey, DEFAULT_CONFIG } from '../src/state';
+         legalSubMoves, scores, isEliminated, offerDraw, acceptDraw, stateKey, DEFAULT_CONFIG, 
+         activeTimelines,
+         canEndTurn,
+         inactiveTimelines,
+         pendingBoards} from '../src/state';
 import type { BoardNode, MatchState, Config5D } from '../src/state';
 import { empty, put, idx, bit, initial } from '../src/board';
 import type { Board, Color } from '../src/board';
@@ -13,10 +17,13 @@ const node = (board: Board, turn: Color, ply: number, parent: BoardNode | null,
 const match = (heads: BoardNode | BoardNode[], turn: Color = 'w', cfg?: Partial<Config5D>): MatchState => {
   const arr = Array.isArray(heads) ? heads : [heads];
   const config = { ...DEFAULT_CONFIG, ...cfg };
+  const free = config.branching.mode === 'imbalance';
   const s: MatchState = {
     heads: new Map(arr.map(h => [h.timeline, h])),
-    charges: { w: config.charges, b: config.charges }, turn, config,
-    history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    charges: free ? { w: Infinity, b: Infinity }
+                  : { w: config.branching.limit, b: config.branching.limit },
+    turn, config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    created: { w: 0, b: 0 }, owners: new Map(), order: [],
   };
   s.history = [stateKey(s)];
   return s;
@@ -97,8 +104,11 @@ const twoHeads = (b0: Board, b1: Board, ply = 5) =>
   [node(b0, 'w', ply, null, 0), node(b1, 'w', ply, null, 1)];
 
 describe('5D: настройки', () => {
-  it('charges = 0 запрещает прыжки', () => {
-    expect(timeTargets(match(history(), 'w', { charges: 0 }), 0, idx(0, 0))).toEqual([]);
+  it('исчерпанные заряды запрещают прыжки', () => {
+    const s = match(history(), 'w', { branching: { mode: 'charges', limit: 1 } });
+    const s2 = applySubMove(s, { kind: 'timeJump', timeline: 0, square: idx(0, 0), toPly: 0, capture: false });
+    expect(s2.charges.w).toBe(0);
+    expect(timeTargets({ ...s2, turn: 'w' }, 1, idx(0, 0))).toEqual([]);
   });
   it('режим A берёт только БЛИЖАЙШУЮ фигуру в прошлом', () => {
     const enemy = put(empty(), idx(0, 0), 'b');
@@ -217,5 +227,76 @@ describe('5D: правило застоя', () => {
     s = applySubMove(s, legalSubMoves(s, 0)[0]);
     s = applySubMove(s, legalSubMoves(s, 1)[0]);
     expect(s.result).toBe('ongoing');
+  });
+});
+
+const branches = (created: { w: number; b: number }, owners: [number, Color][],
+                  order: number[], plies: number[] = [], cfg?: Partial<Config5D>) => {
+  const heads = [node(kingsBoard, 'w', 5, null, 0),
+    ...order.map((l, i) => node(kingsBoard, 'w', plies[i] ?? 5, null, l))];
+  const s = match(heads, 'w', cfg);
+  s.created = created; s.owners = new Map(owners); s.order = order;
+  return s;
+};
+const IMB = { branching: { mode: 'imbalance' as const, limit: 1 } };
+
+describe('5D: режимы ветвления', () => {
+  it('limit должен быть > 0', () => {
+    expect(() => startMatch({ ...DEFAULT_CONFIG, branching: { mode: 'charges', limit: 0 } })).toThrow();
+    expect(() => startMatch({ ...DEFAULT_CONFIG, branching: { mode: 'imbalance', limit: 0 } })).toThrow();
+  });
+
+  it('charges: все таймлайны активны', () => {
+    const s = branches({ w: 2, b: 0 }, [[1, 'w'], [2, 'w']], [1, 2]);
+    expect(inactiveTimelines(s)).toEqual([]);
+  });
+
+  it('imbalance: излишек сверх limit становится неактивным', () => {
+    const s = branches({ w: 2, b: 0 }, [[1, 'w'], [2, 'w']], [1, 2], [], IMB);
+    expect(inactiveTimelines(s)).toEqual([2]);
+    expect(activeTimelines(s)).toEqual([0, 1]);
+  });
+
+  it('imbalance: соперник создал ветку — неактивная оживает', () => {
+    const s = branches({ w: 2, b: 1 }, [[1, 'w'], [2, 'w'], [-1, 'b']], [1, 2, -1], [], IMB);
+    expect(inactiveTimelines(s)).toEqual([]);
+  });
+
+  it('неактивная ветка не двигает present и не блокирует передачу хода', () => {
+    const s = branches({ w: 2, b: 0 }, [[1, 'w'], [2, 'w']], [1, 2], [5, 1], IMB);
+    s.heads.get(0)!.turn; // доски 0 и 1 в ply 5
+    const heads = new Map(s.heads);
+    heads.set(0, { ...heads.get(0)!, turn: 'b' });
+    heads.set(1, { ...heads.get(1)!, turn: 'b' });
+    const s2: MatchState = { ...s, heads, turn: 'w' };
+    expect(present(s2)).toBe(5);          // неактивная ply 1 игнорируется
+    expect(canEndTurn(s2)).toBe(true);
+    expect(pendingBoards(s2)).toEqual([]);
+  });
+
+  it('imbalance: прыжки не ограничены зарядами', () => {
+    const s = match(history(), 'w', IMB);
+    expect(s.charges.w).toBe(Infinity);
+    expect(timeTargets(s, 0, idx(0, 0)).length).toBeGreaterThan(0);
+  });
+
+  it('застой считается только по АКТИВНЫМ доскам', () => {
+    const s = branches({ w: 2, b: 0 }, [[1, 'w'], [2, 'w']], [1, 2], [5, 5], IMB);
+    const heads = new Map(s.heads);
+    heads.set(0, { ...heads.get(0)!, quietPlies: 29 });
+    heads.set(1, { ...heads.get(1)!, quietPlies: 29 });   // доска 2 неактивна и «свежая» (0)
+    let s2: MatchState = { ...s, heads };
+    expect(inactiveTimelines(s2)).toEqual([2]);
+    s2 = applySubMove(s2, legalSubMoves(s2, 0)[0]);
+    s2 = applySubMove(s2, legalSubMoves(s2, 1)[0]);
+    expect(s2.result).toBe('draw');                        // замороженная неактивная не блокирует ничью
+  });
+
+  it('maxTimelines запрещает создание новых веток', () => {
+    const head = history();                                // есть валидная цель для прыжка
+    const filler = Array.from({ length: 11 }, (_, i) => node(kingsBoard, 'b', 9, null, i + 1));
+    const s = match([head, ...filler], 'w', { maxTimelines: 12 });
+    expect(s.heads.size).toBe(12);
+    expect(timeTargets(s, 0, idx(0, 0))).toEqual([]);
   });
 });
