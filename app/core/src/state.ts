@@ -14,11 +14,13 @@ export interface Config5D {
   drawByAgreement: boolean; // ничья по соглашению
   drawByQuietPlies: boolean; // застой на всех досках → ничья
   maxTimelines: number;                                // технический предохранитель
+  rescueWindow: boolean;   // давать ли сопернику ход на спасение перед фиксацией победы
 }
 export const DEFAULT_CONFIG: Config5D = {
   branching: { mode: 'charges', limit: 2 },
   timeCapture: 'B', lHop: true, rescue: true,
   drawByAgreement: true, drawByQuietPlies: true, maxTimelines: 12,
+  rescueWindow: true,
 };
 
 export function validateConfig(c: Config5D): string[] {
@@ -44,7 +46,7 @@ export interface MatchState {
   turn: Color;
   config: Config5D;
   history: string[];
-  pendingClinch: Color | null;   // кому дано окно спасения
+  pendingWin: Color | null;   // кому дано окно спасения
   drawOffer: Color | null;
   result: MatchResult;
   created: { w: number; b: number };   // сколько веток создал каждый
@@ -103,7 +105,7 @@ export function startMatch(config: Config5D = DEFAULT_CONFIG): MatchState {
     heads: new Map([[0, root]]),
     charges: free ? { w: Infinity, b: Infinity }
                   : { w: config.branching.limit, b: config.branching.limit },
-    turn: 'w', config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    turn: 'w', config, history: [], pendingWin: null, drawOffer: null, result: 'ongoing',
     created: { w: 0, b: 0 }, owners: new Map(), order: [],
   };
   s.history = [stateKey(s)];
@@ -222,12 +224,18 @@ function endTurn(s: MatchState): MatchState {
   next.history = [...s.history, k];
   if (next.history.filter(x => x === k).length >= 3) { next.result = 'draw'; return next; }
   if (s.config.drawByQuietPlies &&
-    activeTimelines(next).every(l => next.heads.get(l)!.quietPlies >= DRAW_QUIET_PLIES)) {
-    next.result = 'draw'; return next; // застоялся весь мультивселенный
+      activeTimelines(next).every(l => next.heads.get(l)!.quietPlies >= DRAW_QUIET_PLIES)) {
+    next.result = 'draw'; return next;
   }
   const sc = scores(next), half = sc.possible / 2;
-  if (next.pendingClinch && sc[next.pendingClinch] > half) { next.result = next.pendingClinch; return next; }
-  next.pendingClinch = sc.w > half ? 'w' : sc.b > half ? 'b' : null;
+  const leader: Color | null = sc.w > half ? 'w' : sc.b > half ? 'b' : null;
+  if (!s.config.rescueWindow) {                 // мгновенная фиксация победы
+    if (leader) next.result = leader;
+    next.pendingWin = null;
+    return next;
+  }
+  if (next.pendingWin && sc[next.pendingWin] > half) { next.result = next.pendingWin; return next; }
+  next.pendingWin = leader;                     // окно спасения — один ход
   return next;
 }
 

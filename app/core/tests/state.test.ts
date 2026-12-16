@@ -22,7 +22,7 @@ const match = (heads: BoardNode | BoardNode[], turn: Color = 'w', cfg?: Partial<
     heads: new Map(arr.map(h => [h.timeline, h])),
     charges: free ? { w: Infinity, b: Infinity }
                   : { w: config.branching.limit, b: config.branching.limit },
-    turn, config, history: [], pendingClinch: null, drawOffer: null, result: 'ongoing',
+    turn, config, history: [], pendingWin: null, drawOffer: null, result: 'ongoing',
     created: { w: 0, b: 0 }, owners: new Map(), order: [],
   };
   s.history = [stateKey(s)];
@@ -164,7 +164,7 @@ describe('5D: перескок, очки, клинч, ничья', () => {
     s = applySubMove(s, legalSubMoves(s, 1)[0]);   // и на таймлайне 1 → ход передан чёрным
 
     expect(s.result).toBe('ongoing');              // порог пройден, но окно спасения открыто
-    expect(s.pendingClinch).toBe('w');
+    expect(s.pendingWin).toBe('w');
 
     s = applySubMove(s, { kind: 'pass', timeline: 0 });  // у чёрных нет фигур — пасуют
     s = applySubMove(s, { kind: 'pass', timeline: 1 });
@@ -298,5 +298,13 @@ describe('5D: режимы ветвления', () => {
     const s = match([head, ...filler], 'w', { maxTimelines: 12 });
     expect(s.heads.size).toBe(12);
     expect(timeTargets(s, 0, idx(0, 0))).toEqual([]);
+  });
+
+  it('rescueWindow = false: победа фиксируется сразу, без окна спасения', () => {
+    let s = match(twoHeads(put(empty(), idx(2, 2), 'w'), put(empty(), idx(4, 4), 'w')),
+                  'w', { rescueWindow: false });
+    s = applySubMove(s, legalSubMoves(s, 0)[0]);
+    s = applySubMove(s, legalSubMoves(s, 1)[0]);
+    expect(s.result).toBe('w');
   });
 });
