@@ -3,14 +3,15 @@
   import lightStrip from './assets/present-light.webp'
 
   interface Props {
-    x: number
+    x: string
     tone: 'light' | 'dark'
+    scale: number
   }
 
-  let { x, tone }: Props = $props()
+  let { x, tone, scale }: Props = $props()
 </script>
 
-<div class="present-line" class:dark={tone === 'dark'} style:left={`${x}px`} aria-hidden="true">
+<div class="present-line" class:dark={tone === 'dark'} style:left={x} style:--present-scale={scale} aria-hidden="true">
   <!-- Stretch a strip below the baked-in label to fill the viewport height. -->
   <svg class="surface" viewBox="0 1024 256 8" preserveAspectRatio="none">
     <image class="light-strip" href={lightStrip} width="256" height="2048" />
@@ -24,7 +25,7 @@
   .present-line {
     position: absolute;
     inset-block: 0;
-    width: var(--present-line-width, 3.75rem);
+    width: calc(var(--present-line-width, 35rem) * var(--present-scale));
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -33,7 +34,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(-4px 0 0 #5c5c5c);
+    filter: drop-shadow(calc(-40px * var(--present-scale)) 0 0 hsla(0, 18%, 7%, 0.949));
   }
 
   .light-strip,
@@ -53,12 +54,12 @@
 
   .label {
     position: absolute;
-    top: 1rem;
+    top: calc(1rem * var(--present-scale));
     left: 50%;
     transform: translateX(-50%);
     writing-mode: vertical-rl;
     color: #242424;
-    font: clamp(1.125rem, 2.4vmin, 1.5rem) / 1 Georgia, 'Times New Roman', serif;
+    font: calc(clamp(1.125rem, 20.0vmin, 35rem) * var(--present-scale)) / 1 Georgia, 'Times New Roman', serif;
     transition: color 0s 140ms;
   }
 

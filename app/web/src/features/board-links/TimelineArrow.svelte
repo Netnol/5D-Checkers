@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { cubicOut } from 'svelte/easing'
-  import { prefersReducedMotion, Tween } from 'svelte/motion'
-
   interface Point {
     x: number
     y: number
@@ -16,18 +13,13 @@
 
   let { start, tipX, bend }: Props = $props()
 
-  const shaftWidth = 22
-  const outlineWidth = 2
-  const headLength = 34
-  const headHalfHeight = 24
+  const shaftWidth = 350
+  const outlineWidth = 25
+  const headLength = 200
+  const headHalfHeight = 250
   const cornerRadius = 24
-  const animatedTip = Tween.of(() => tipX, {
-    duration: () => prefersReducedMotion.current ? 0 : 240,
-    easing: cubicOut,
-  })
-
   const endY = $derived(bend?.y ?? start.y)
-  const endX = $derived(Math.max(animatedTip.current, start.x + headLength, (bend?.x ?? start.x) + headLength))
+  const endX = $derived(Math.max(tipX, start.x + headLength, (bend?.x ?? start.x) + headLength))
   const headBase = $derived(endX - headLength)
   const head = $derived(`M ${headBase} ${endY - headHalfHeight} L ${endX} ${endY} L ${headBase} ${endY + headHalfHeight} Z`)
 

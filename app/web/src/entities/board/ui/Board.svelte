@@ -9,16 +9,19 @@
 
   interface Props {
     board: BoardView
-    origins: readonly SquareCoord[]
-    destinations: readonly SquareCoord[]
-    captured: readonly SquareCoord[]
-    selected: SquareCoord | undefined
-    interactive: boolean
-    turnFrame?: 'player' | 'opponent'
-    onSelect: (square: SquareCoord) => void
+    origins?: readonly SquareCoord[]
+    destinations?: readonly SquareCoord[]
+    captured?: readonly SquareCoord[]
+    selected?: SquareCoord
+    interactive?: boolean
+    turnFrame?: 'player' | 'opponent' | 'history'
+    onSelect?: (square: SquareCoord) => void
   }
 
-  let { board, origins, destinations, captured, selected, interactive, turnFrame, onSelect }: Props = $props()
+  let {
+    board, origins = [], destinations = [], captured = [], selected,
+    interactive = false, turnFrame, onSelect,
+  }: Props = $props()
 
   const files = 'abcdefgh'
   const artwork = {
@@ -41,6 +44,7 @@
   class="board"
   class:player-turn={turnFrame === 'player'}
   class:opponent-turn={turnFrame === 'opponent'}
+  class:history-frame={turnFrame === 'history'}
   role="group"
   aria-label="Шашечная доска 8 на 8"
 >
@@ -66,7 +70,7 @@
             tabindex={origin || destination || active ? 0 : -1}
             aria-label={squareLabel(square, destination)}
             aria-pressed={active}
-            onclick={() => onSelect(square)}
+            onclick={() => onSelect?.(square)}
           >
             {#if square.piece}
               <img class="piece" src={artwork[square.piece.color][square.piece.kind]} alt="" draggable="false" />
@@ -91,7 +95,8 @@
     --artwork-inset: calc(100% * 9 / 1216) calc(100% * 11 / 1293) calc(100% * 14 / 1216) calc(100% * 11 / 1293);
     --board-radius: calc(100% * 36 / 1271) / calc(100% * 36 / 1193);
     position: relative;
-    width: min(calc(100% - 1.5rem), 40rem, 72dvh);
+    width: var(--board-width, min(calc(100% - 1.5rem), 40rem, 72dvh));
+    filter: drop-shadow(-40px 40px 0 hsla(0, 18%, 7%, 0.949));
   }
 
   .board-artwork {
@@ -117,11 +122,16 @@
     --frame-edge: #343a3c;
   }
 
+  .history-frame {
+    --frame-color: #fff;
+    --frame-edge: #fff;
+  }
+
   .turn-frame {
     position: absolute;
     inset: var(--artwork-inset);
     border-radius: var(--board-radius);
-    box-shadow: 0 0 0 8px var(--frame-edge), 0 0 0 40px var(--frame-color), 0 0 0 45px var(--frame-edge);
+    box-shadow: 0 0 0 15px var(--frame-edge), 0 0 0 70px var(--frame-color), 0 0 0 75px var(--frame-edge);
     pointer-events: none;
     transition: box-shadow 280ms ease-in-out;
   }
