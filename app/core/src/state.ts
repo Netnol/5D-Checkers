@@ -329,3 +329,6 @@ export const pendingBoards = (s: MatchState): number[] => {
     const h = s.heads.get(l)!; return h.ply === P && h.turn === s.turn;
   });
 };
+
+export const allSubMoves = (s: MatchState): SubMove[] =>
+  s.result === 'ongoing' ? timelineIds(s).flatMap(l => legalSubMoves(s, l)) : [];

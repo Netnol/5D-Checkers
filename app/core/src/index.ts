@@ -11,3 +11,7 @@ export * from './notation';
 export * from './state';
 export * from './optimizers/match';
 export * from './optimizers/sa';
+export * from './eval5d';
+export * from './optimizers/bellman5d';
+export * from './optimizers/random5d';
+export * from './optimizers/match5d';

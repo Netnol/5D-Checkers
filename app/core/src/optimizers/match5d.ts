@@ -1,0 +1,36 @@
+import type { MatchState, Config5D, SubMove } from '../state';
+import { startMatch, applySubMove, DEFAULT_CONFIG } from '../state';
+import type { RNG } from '../rng';
+import type { Eval5DWeights } from '../eval5d';
+import { bellman5d } from './bellman5d';
+import { random5d } from './random5d';
+
+export type Policy5D = (s: MatchState, rng: RNG) => SubMove | null;
+
+export const bellman5dPolicy = (depth: number, weights?: Eval5DWeights): Policy5D =>
+  (s, rng) => bellman5d.solve(s, { depth, weights }, rng).move;
+
+export const random5dPolicy: Policy5D = (s, rng) => random5d.solve(s, {}, rng).move;
+
+// Ход = серия подходов, пока очередь не передана
+export function playTurn5d(s: MatchState, policy: Policy5D, rng: RNG, maxSubMoves = 200): MatchState {
+  const me = s.turn;
+  let cur = s;
+  for (let i = 0; i < maxSubMoves && cur.result === 'ongoing' && cur.turn === me; i++) {
+    const mv = policy(cur, rng);
+    if (!mv) break;
+    cur = applySubMove(cur, mv);
+  }
+  return cur;
+}
+
+export function playMatch5d(white: Policy5D, black: Policy5D, rng: RNG,
+                            config: Config5D = DEFAULT_CONFIG, maxTurns = 120): MatchState {
+  let s = startMatch(config);
+  for (let i = 0; i < maxTurns && s.result === 'ongoing'; i++) {
+    const before = s.turn;
+    s = playTurn5d(s, s.turn === 'w' ? white : black, rng);
+    if (s.turn === before && s.result === 'ongoing') break; // никто не смог ходить
+  }
+  return s;
+}
