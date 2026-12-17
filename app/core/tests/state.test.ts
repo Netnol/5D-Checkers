@@ -307,4 +307,16 @@ describe('5D: режимы ветвления', () => {
     s = applySubMove(s, legalSubMoves(s, 1)[0]);
     expect(s.result).toBe('w');
   });
+  it('maxTimelines = 0 означает без ограничения', () => {
+    const head = history();
+    const filler = Array.from({ length: 20 }, (_, i) => node(kingsBoard, 'b', 9, null, i + 1));
+    const s = match([head, ...filler], 'w', { maxTimelines: 0 });
+    expect(s.heads.size).toBe(21);
+    expect(timeTargets(s, 0, idx(0, 0)).length).toBeGreaterThan(0);
+  });
+
+  it('maxTimelines = 1 и отрицательные отклоняются', () => {
+    expect(() => startMatch({ ...DEFAULT_CONFIG, maxTimelines: 1 })).toThrow();
+    expect(() => startMatch({ ...DEFAULT_CONFIG, maxTimelines: -3 })).toThrow();
+  });
 });

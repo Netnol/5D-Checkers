@@ -29,8 +29,8 @@ export function validateConfig(c: Config5D): string[] {
     e.push('branching.mode должен быть "charges" или "imbalance"');
   if (!Number.isInteger(c.branching.limit) || c.branching.limit <= 0)
     e.push('branching.limit должен быть целым числом больше 0');
-  if (!Number.isInteger(c.maxTimelines) || c.maxTimelines < 2)
-    e.push('maxTimelines должен быть целым числом ≥ 2');
+  if (!Number.isInteger(c.maxTimelines) || c.maxTimelines < 0 || c.maxTimelines === 1)
+    e.push('maxTimelines должен быть 0 (без ограничения) или целым ≥ 2');
   return e;
 }
 
@@ -126,7 +126,8 @@ export function boardMoves(s: MatchState, l: number): BoardMove[] {
 // путешествия (общие помощники работают для любого цвета — нужно для оценки выбитости)
 function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
-  if (!h || s.charges[color] <= 0 || s.heads.size >= s.config.maxTimelines) return [];
+  const cap = s.config.maxTimelines;
+  if (!h || s.charges[color] <= 0 || (cap > 0 && s.heads.size >= cap)) return [];
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
