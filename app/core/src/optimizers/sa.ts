@@ -31,15 +31,16 @@ export function winRate(w: EvalWeights, problem: TuningProblem): number {
   const tuned = bellmanPolicy(problem.depth, w);
   let score = 0, n = 0;
   for (const opp of problem.opponents) {
-    problem.seeds.forEach((seed, i) => {
-      const asWhite = i % 2 === 0;
-      const m = asWhite
-        ? playMatch(tuned, opp, mulberry32(seed), problem.maxPlies)
-        : playMatch(opp, tuned, mulberry32(seed), problem.maxPlies);
-      const mine = asWhite ? 'w' : 'b';
-      score += m.result === mine ? 1 : m.result === 'draw' ? 0.5 : 0;
-      n++;
-    });
+    for (const seed of problem.seeds) {
+      for (const asWhite of [true, false]) {          // парный дизайн
+        const m = asWhite
+          ? playMatch(tuned, opp, mulberry32(seed), problem.maxPlies)
+          : playMatch(opp, tuned, mulberry32(seed), problem.maxPlies);
+        const mine = asWhite ? 'w' : 'b';
+        score += m.result === mine ? 1 : m.result === 'draw' ? 0.5 : 0;
+        n++;
+      }
+    }
   }
   return n ? score / n : 0;
 }

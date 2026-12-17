@@ -47,4 +47,9 @@ describe('runner партий и SA', () => {
       expect(r.bestWeights[k]).toBeLessThanOrEqual(hi);
     }
   });
+
+  it('зеркальный матч при парном дизайне даёт ровно 0.5', () => {
+    const p: TuningProblem = { seeds: [1, 2, 3], opponents: [bellmanPolicy(1)], depth: 1, maxPlies: 60 };
+    expect(winRate(DEFAULT_WEIGHTS, p)).toBe(0.5);
+  });
 });
