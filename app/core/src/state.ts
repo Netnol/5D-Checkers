@@ -39,7 +39,7 @@ export interface BoardNode {
   readonly ply: number; readonly timeline: number; readonly captured: Captured;
   readonly quietPlies: number;   // тихие ходы дамкой подряд на этой доске
 }
-export type MatchResult = 'ongoing' | 'w' | 'b' | 'draw';
+export type MatchStatus = 'ongoing' | 'w' | 'b' | 'draw';
 export interface MatchState {
   heads: Map<number, BoardNode>;
   charges: { w: number; b: number };
@@ -48,7 +48,7 @@ export interface MatchState {
   history: string[];
   pendingWin: Color | null;   // кому дано окно спасения
   drawOffer: Color | null;
-  result: MatchResult;
+  result: MatchStatus;
   created: { w: number; b: number };   // сколько веток создал каждый
   owners: Map<number, Color>;          // l → создатель (корня тут нет)
   order: number[];                     // порядок создания веток

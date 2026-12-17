@@ -9,3 +9,5 @@ export * from './optimizers/bellman';
 export * from './optimizers/random';
 export * from './notation';
 export * from './state';
+export * from './optimizers/match';
+export * from './optimizers/sa';

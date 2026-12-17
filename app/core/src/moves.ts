@@ -75,3 +75,23 @@ export function applyMove(bd: Board, mv: BoardMove, color: Color): Board {
     k: king ? b2.k | bit(to) : b2.k,
   };
 }
+
+export function quietMobility(bd: Board, color: Color): number {
+  const mine = color === 'w' ? bd.w : bd.b;
+  const occupied = occ(bd);
+  let n = 0;
+  for (const from of bits(mine)) {
+    const x = sqX(from), y = sqY(from);
+    const king = (bd.k & bit(from)) !== 0;
+    const dirs = king ? DIRS : (color === 'w' ? [[1, 1], [-1, 1]] : [[1, -1], [-1, -1]]);
+    for (const [dx, dy] of dirs) {
+      let cx = x + dx, cy = y + dy;
+      while (onBoard(cx, cy) && !(occupied & bit(idx(cx, cy)))) {
+        n++;
+        if (!king) break;
+        cx += dx; cy += dy;
+      }
+    }
+  }
+  return n;
+}
