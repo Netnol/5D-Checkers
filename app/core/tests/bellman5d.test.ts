@@ -170,6 +170,28 @@ describe('5D-бот', () => {
     expect(a).toHaveLength(1);
     expect(a[0].kind === 'timeJump' && a[0].capture).toBe(true);
   });
+
+  const settledKingScenario: MatchSetup = {
+    history: [
+      [{ x: 0, y: 0, color: 'w', king: true },
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 7, y: 5, color: 'b', king: false }],
+      [{ x: 4, y: 4, color: 'w', king: true },   // дамка приехала на e5
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 7, y: 5, color: 'b', king: false }],
+      [{ x: 4, y: 4, color: 'w', king: true },   // стоит там же, чёрные походили
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 6, y: 4, color: 'b', king: false }],
+    ],
+    turn: 'w',
+  };
+
+  it('дамка, стоящая на клетке несколько полуходов, всё равно может прыгнуть назад', () => {
+    const s = createMatch(settledKingScenario);
+    const jumps = playableSubMoves(s).filter(m => m.kind === 'timeJump');
+    expect(jumps.length).toBeGreaterThan(0);
+    expect(jumps[0].kind === 'timeJump' && jumps[0].toPly).toBe(0);
+  });
 });
 
 const CONFIGS: [string, Partial<Config5D>][] = [

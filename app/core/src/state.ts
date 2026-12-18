@@ -139,17 +139,23 @@ function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
   const cap = s.config.maxTimelines;
   if (!h || s.charges[color] <= 0 || (cap > 0 && s.heads.size >= cap)) return [];
-  if (!isActive(s, l)) return [];   // с неактивной ветки в прошлое прыгать нельзя
+  if (!isActive(s, l)) return [];
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
-  const out: { ply: number; capture: boolean }[] = [];
+
+  // Наша же дамка на этой клетке — это та же самая фигура, а не препятствие.
+  // Проматываем её собственные снимки, иначе прыжок невозможен всегда.
+  const selfAt = (b: Board) => ((color === 'w' ? b.w : b.b) & b.k & bit(sq)) !== 0;
   let n = h.parent;
+  while (n && selfAt(n.board)) n = n.parent;
+
+  const out: { ply: number; capture: boolean }[] = [];
   while (n) {
     if (occ(n.board) & bit(sq)) {
-      const enemy = color === 'w' ? n.board.b : n.board.w;   // цвет читаем с доски В ПРОШЛОМ
+      const enemy = color === 'w' ? n.board.b : n.board.w;
       if (s.config.timeCapture === 'A' && (enemy & bit(sq))) out.push({ ply: n.ply, capture: true });
-      break;                                                // первая занятая — стена
+      break;                       // чужая или своя другая фигура — стена
     }
     out.push({ ply: n.ply, capture: false });
     n = n.parent;
