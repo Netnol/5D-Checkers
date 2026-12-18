@@ -60,7 +60,7 @@ l-перескоке (на обеих досках). Сбрасывается п
 branching{mode: charges|imbalance, limit > 0}; maxTimelines (0 = без предела);
 timeCapture (A|B); lHop; rescue; rescueWindow; drawByAgreement; drawByQuietPlies.
 
-## 6. Нотация (соответствует реализации)
+## 6. Нотация
 
 **Классика** (`notation.ts`): ход = путь клеток, разделитель `-` для тихого хода,
 `:` для боя. Запись партии — нумерованные пары.
