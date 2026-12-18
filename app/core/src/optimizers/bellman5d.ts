@@ -1,6 +1,6 @@
 import type { Optimizer } from '../types';
 import type { MatchState, SubMove } from '../state';
-import { applySubMove, allSubMoves } from '../state';
+import { applySubMove, playableSubMoves } from '../state';
 import { evaluate5d, DEFAULT_5D_WEIGHTS, WIN_5D } from '../eval5d';
 import type { Eval5DWeights } from '../eval5d';
 
@@ -23,7 +23,7 @@ function search(s: MatchState, d: number, alpha: number, beta: number,
   const t = terminal(s);
   if (t !== null) return t;
   if (d === 0) return evaluate5d(s, w);
-  const moves = allSubMoves(s);
+  const moves = playableSubMoves(s);
   if (moves.length === 0) return evaluate5d(s, w);
 
   if (s.turn === 'w') {
@@ -55,7 +55,7 @@ export const bellman5d: Optimizer<MatchState, Search5DResult> = {
     if (t !== null)
       return { move: null, value: t, nodes: 1, timeMs: performance.now() - t0, depth, rootScores: [] };
 
-    const rootScores = allSubMoves(s).map(move => ({
+    const rootScores = playableSubMoves(s).map(move => ({
       move, value: search(applySubMove(s, move), depth - 1, -Infinity, Infinity, w, c),
     }));
     if (rootScores.length === 0)

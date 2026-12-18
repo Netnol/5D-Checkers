@@ -86,6 +86,9 @@ export const activeTimelines = (s: MatchState): number[] => {
   return timelineIds(s).filter(l => !off.has(l));
 };
 
+export const isActive = (s: MatchState, l: number): boolean =>
+  !inactiveTimelines(s).includes(l);
+
 // Ключ повторения: БЕЗ ply (иначе состояние никогда не повторится)
 export function stateKey(s: MatchState): string {
   const parts = timelineIds(s).map(l => {
@@ -128,6 +131,7 @@ function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
   const cap = s.config.maxTimelines;
   if (!h || s.charges[color] <= 0 || (cap > 0 && s.heads.size >= cap)) return [];
+  if (!isActive(s, l)) return [];   // с неактивной ветки в прошлое прыгать нельзя
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
@@ -153,6 +157,7 @@ function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): numb
   if (!s.config.lHop) return [];
   const h = s.heads.get(l);
   if (!h || h.ply !== present(s)) return [];
+  if (!isActive(s, l)) return [];                    // ← источник должен быть активен
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
@@ -160,6 +165,7 @@ function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): numb
   for (const j of [i - 1, i + 1]) {
     if (j < 0 || j >= ids.length) continue;
     const t = ids[j], th = s.heads.get(t)!;
+    if (!isActive(s, t)) continue;                     // ← цель тоже активна
     if (th.ply !== present(s)) continue;
     if (occ(th.board) & bit(sq)) continue;
     const targetMine = color === 'w' ? th.board.w : th.board.b;
@@ -332,3 +338,8 @@ export const pendingBoards = (s: MatchState): number[] => {
 
 export const allSubMoves = (s: MatchState): SubMove[] =>
   s.result === 'ongoing' ? timelineIds(s).flatMap(l => legalSubMoves(s, l)) : [];
+
+// Подходы, продвигающие ход: только доски на фронте с нашей очередью.
+// Гарантия прогресса: каждый такой подход увеличивает present → ход завершается.
+export const playableSubMoves = (s: MatchState): SubMove[] =>
+  s.result === 'ongoing' ? pendingBoards(s).flatMap(l => legalSubMoves(s, l)) : [];
