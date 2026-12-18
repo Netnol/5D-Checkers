@@ -5,6 +5,8 @@ import type { RNG } from '../rng';
 import type { EvalWeights } from '../eval';
 import { bellman } from './bellman';
 import { randomBot } from './random';
+import { expectimax } from './expectimax';
+import type { OpponentModel } from './expectimax';
 
 export type Policy = (p: Position, rng: RNG) => BoardMove | null;
 
@@ -12,6 +14,10 @@ export const bellmanPolicy = (depth: number, weights?: EvalWeights): Policy =>
   (p, rng) => bellman.solve(p, { depth, weights }, rng).move;
 
 export const randomPolicy: Policy = (p, rng) => randomBot.solve(p, {}, rng).move;
+
+export const expectimaxPolicy = (depth: number, weights?: EvalWeights,
+                                 model?: OpponentModel, tau?: number): Policy =>
+  (p, rng) => expectimax.solve(p, { depth, weights, model, tau }, rng).move;
 
 export interface MatchResult { result: 'w' | 'b' | 'draw'; plies: number; moves: BoardMove[] }
 
