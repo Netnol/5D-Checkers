@@ -73,6 +73,40 @@ describe('5D: мультивселенная и прыжки во времени
     expect(s2.turn).toBe('b');                                 // прыжок стоит темпа
   });
 
+  it('первый прыжок доступен после превращения в дамку в обычной партии', () => {
+    const square = ([file, rank]: string) => idx('abcdefgh'.indexOf(file), Number(rank) - 1);
+    const paths = [
+      ['a3', 'b4'], ['d6', 'c5'], ['b4', 'd6'], ['c7', 'e5'],
+      ['e3', 'f4'], ['b8', 'c7'], ['f4', 'd6', 'b8'], ['b6', 'a5'],
+    ];
+    let s = startMatch();
+    for (const path of paths) {
+      const move = boardMoves(s, 0).find(m => m.path.join() === path.map(square).join());
+      expect(move).toBeDefined();
+      s = applySubMove(s, { kind: 'board', timeline: 0, move: move! });
+    }
+
+    const b8 = square('b8');
+    expect(timeTargets(s, 0, b8)).toEqual([{ ply: 6, capture: false }]);
+    const next = applySubMove(s, { kind: 'timeJump', timeline: 0, square: b8, toPly: 6, capture: false });
+    expect(next.heads.get(1)!.board.w & next.heads.get(1)!.board.k & bit(b8)).not.toBe(0);
+    expect(next.heads.get(0)!.board.w & bit(b8)).toBe(0);
+  });
+
+  it('свои дамки за первой пустой клеткой в прошлом останавливают поиск', () => {
+    const a1 = idx(0, 0);
+    const king = put(empty(), a1, 'w', true);
+    const older = node(king, 'w', 0, null);
+    const gap = node(empty(), 'b', 1, older);
+    const first = node(king, 'w', 2, gap);
+    const previous = node(king, 'b', 3, first);
+    const s = match(node(king, 'w', 4, previous));
+
+    expect(timeTargets(s, 0, a1)).toEqual([{ ply: 1, capture: false }]);
+    expect(() => applySubMove(s, { kind: 'timeJump', timeline: 0, square: a1, toPly: 3, capture: false }))
+      .toThrow('Недопустимый прыжок во времени');
+  });
+
   it('занятая клетка в прошлом — стена (режим B) и мишень (режим A)', () => {
     const blocked = put(empty(), idx(0, 0), 'b');
     const head = history(blocked);

@@ -127,16 +127,20 @@ export function boardMoves(s: MatchState, l: number): BoardMove[] {
 function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
   if (!h || s.charges[color] <= 0 || s.heads.size >= s.config.maxTimelines) return [];
-  const mine = color === 'w' ? h.board.w : h.board.b;
-  if (!(mine & h.board.k & bit(sq))) return [];
+  const square = bit(sq);
+  if (!(h.board[color] & h.board.k & square)) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
   const out: { ply: number; capture: boolean }[] = [];
   let n = h.parent;
+  // Skip the continuous history of the king staying on this square.
+  while (n && (n.board[color] & n.board.k & square)) n = n.parent;
+
   while (n) {
-    if (occ(n.board) & bit(sq)) {
-      const enemy = color === 'w' ? n.board.b : n.board.w;   // цвет читаем с доски В ПРОШЛОМ
-      if (s.config.timeCapture === 'A' && (enemy & bit(sq))) out.push({ ply: n.ply, capture: true });
-      break;                                                // первая занятая — стена
+    if (occ(n.board) & square) {
+      if (s.config.timeCapture === 'A' && (n.board[other(color)] & square)) {
+        out.push({ ply: n.ply, capture: true });
+      }
+      break;
     }
     out.push({ ply: n.ply, capture: false });
     n = n.parent;

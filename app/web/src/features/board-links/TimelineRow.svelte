@@ -1,39 +1,62 @@
 <script lang="ts">
+  import type { BoardNode } from '@checkers5d/core'
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
   import { cubicOut } from 'svelte/easing'
   import { prefersReducedMotion, Tween } from 'svelte/motion'
+  import BoardLinks from './BoardLinks.svelte'
   import TimelineArrow from './TimelineArrow.svelte'
 
   interface Props {
-    board: Snippet<[column: number]>
-    boardCount: number
+    board: Snippet<[node: BoardNode]>
+    rows: readonly { id: number; nodes: readonly BoardNode[] }[]
+    presentPly: number
     leftFromCenter: number
+    focusedBoard: BoardNode
+    jump?: { from: BoardNode; to: BoardNode }
   }
 
-  let { board, boardCount, leftFromCenter }: Props = $props()
+  let { board, rows, presentPly, leftFromCenter, focusedBoard, jump }: Props = $props()
   let columnBounds = $state<DOMRectReadOnly>()
-  let height = $state(0)
+  let movingTimeline = $state<number>()
   let movingColumn = $state(-1)
+  let followingSlide = $state(false)
 
   const boardGap = 350
   const arrowOverhang = 400
-  const initialColumn = untrack(() => boardCount - 1)
-  const arrowColumn = new Tween(initialColumn, { easing: cubicOut })
+  const arrowColumn = new Tween(0, { easing: cubicOut })
   const boardOffset = new Tween(0, { easing: cubicOut })
-  const presentColumn = new Tween(initialColumn, { easing: cubicOut })
+  const presentColumn = new Tween(untrack(() => presentPly), { easing: cubicOut })
+  const focus = new Tween(untrack(() => ({ ply: focusedBoard.ply, timeline: focusedBoard.timeline })), { easing: cubicOut })
   const columnWidth = $derived(columnBounds?.width ?? 0)
+  const height = $derived(columnBounds?.height ?? 0)
   const columnStep = $derived(columnWidth + boardGap)
+  const rowStep = $derived(height + boardGap)
   const startX = $derived(Math.min(0, leftFromCenter + columnWidth / 2))
 
-  export function extendTo(column: number) {
-    return arrowColumn.set(column, { duration: prefersReducedMotion.current ? 0 : 240 })
+  export function extendFrom(node: BoardNode) {
+    movingTimeline = node.timeline
+    void arrowColumn.set(node.ply, { duration: 0 })
+    return arrowColumn.set(node.ply + 1, { duration: prefersReducedMotion.current ? 0 : 240 })
   }
 
   export function slideIn(column: number) {
     movingColumn = column
     void boardOffset.set(-1, { duration: 0 })
+    followingSlide = true
     return boardOffset.set(0, { duration: prefersReducedMotion.current ? 0 : 320 })
+  }
+
+  export function focusOn(node: BoardNode) {
+    if (focus.current.ply === node.ply && focus.current.timeline === node.timeline) return Promise.resolve()
+    return focus.set({ ply: node.ply, timeline: node.timeline }, { duration: prefersReducedMotion.current ? 0 : 320 })
+  }
+
+  export function getFocusOffset() {
+    // The moving board and the camera use the same animation progress.
+    const ply = followingSlide ? movingColumn + boardOffset.current : focus.current.ply
+    const timeline = followingSlide ? movingTimeline! : focus.current.timeline
+    return { x: ply * columnStep, y: -timeline * rowStep }
   }
 
   export function movePresentTo(column: number) {
@@ -43,28 +66,60 @@
   export function getPresentOffset() {
     return presentColumn.current * columnStep
   }
+
+  export function finishSlide() {
+    if (followingSlide) {
+      void focus.set({ ply: movingColumn, timeline: movingTimeline! }, { duration: 0 })
+      followingSlide = false
+    }
+    movingTimeline = undefined
+  }
+
+  function bounds(node: BoardNode) {
+    return { x: node.ply * columnStep, y: -node.timeline * rowStep, width: columnWidth, height }
+  }
 </script>
 
 <div class="timeline-row" bind:contentRect={columnBounds}>
   {#if columnWidth > 0 && height > 0}
-    <TimelineArrow
-      start={{ x: startX, y: height / 2 }}
-      tipX={arrowColumn.current * columnStep + columnWidth + arrowOverhang}
-    />
+    {#each rows as { id, nodes } (id)}
+      {@const parent = nodes[0].parent}
+      {@const y = height / 2 - id * rowStep}
+      {@const column = movingTimeline === id ? arrowColumn.current : nodes[nodes.length - 1].ply}
+      <TimelineArrow
+        start={parent
+          ? { x: parent.ply * columnStep + columnWidth / 2, y: height / 2 - parent.timeline * rowStep }
+          : { x: startX, y }}
+        bend={parent ? { x: (parent.ply + 1) * columnStep - boardGap / 2, y } : undefined}
+        tipX={column * columnStep + columnWidth + arrowOverhang}
+      />
+    {/each}
   {/if}
 
-  <div class="boards" bind:clientHeight={height} style:gap={`${boardGap}px`}>
-    {#each { length: boardCount } as _, column (column)}
-      <div
-        class="board-slot"
-        style:transform={column === movingColumn && boardOffset.current !== 0
-          ? `translateX(${boardOffset.current * columnStep}px)`
-          : undefined}
-      >
-        {@render board(column)}
-      </div>
-    {/each}
-  </div>
+  {#each rows as { id, nodes } (id)}
+    <div
+      class="boards"
+      class:branch={id !== 0}
+      style:gap={`${boardGap}px`}
+      style:left={`${nodes[0].ply * columnStep}px`}
+      style:top={`${-id * rowStep}px`}
+    >
+      {#each nodes as node (node.ply)}
+        <div
+          class="board-slot"
+          style:transform={id === movingTimeline && node.ply === movingColumn && boardOffset.current !== 0
+            ? `translateX(${boardOffset.current * columnStep}px)`
+            : undefined}
+        >
+          {@render board(node)}
+        </div>
+      {/each}
+    </div>
+  {/each}
+
+  {#if jump && columnWidth > 0 && height > 0}
+    <BoardLinks boards={new Map([['from', bounds(jump.from)], ['to', bounds(jump.to)]])} links={[{ from: 'from', to: 'to' }]} />
+  {/if}
 </div>
 
 <style>
@@ -80,6 +135,10 @@
     display: flex;
     align-items: center;
     width: max-content;
+  }
+
+  .branch {
+    position: absolute;
   }
 
   .board-slot {

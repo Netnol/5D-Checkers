@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import type { Snippet } from 'svelte'
+  import { cubicOut } from 'svelte/easing'
+  import { prefersReducedMotion, Tween } from 'svelte/motion'
 
   interface Drag {
     pointerId: number
@@ -11,23 +13,34 @@
   interface Props {
     children: Snippet<[leftFromCenter: number]>
     background?: Snippet<[offsetX: number, scale: number]>
+    initialScale?: number
+    focus?: { x: number; y: number }
+    following?: boolean
   }
 
   const minScale = 0.05
   const maxScale = 1
 
-  let { children, background }: Props = $props()
+  let { children, background, initialScale = maxScale, focus, following = false }: Props = $props()
   let viewport: HTMLDivElement
   let world: HTMLDivElement
   let viewportWidth = $state(0)
-  let camera = $state.raw({ x: 0, y: 0, scale: maxScale })
+  let scale = $state(untrack(() => initialScale))
+  const manualOffset = new Tween({ x: 0, y: 0 }, { easing: cubicOut })
   let drag = $state.raw<Drag | null>(null)
 
+  const offsetX = $derived(manualOffset.current.x - (focus?.x ?? 0) * scale)
+  const offsetY = $derived(manualOffset.current.y - (focus?.y ?? 0) * scale)
   // Project the viewport's left edge back into the unscaled world.
-  const leftFromCenter = $derived((-viewportWidth / 2 - camera.x) / camera.scale)
+  const leftFromCenter = $derived((-viewportWidth / 2 - offsetX) / scale)
+
+  export function centerOnFocus() {
+    if (manualOffset.current.x === 0 && manualOffset.current.y === 0) return Promise.resolve()
+    return manualOffset.set({ x: 0, y: 0 }, { duration: prefersReducedMotion.current ? 0 : 280 })
+  }
 
   function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
-    if (drag || !event.isPrimary || event.button !== 0) return
+    if (following || drag || !event.isPrimary || event.button !== 0) return
     if (event.target !== viewport && event.target !== world) return
 
     viewport.setPointerCapture(event.pointerId)
@@ -41,10 +54,11 @@
   function moveDrag(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return
 
-    camera = {
-      x: camera.x + event.clientX - drag.lastX,
-      y: camera.y + event.clientY - drag.lastY,
-      scale: camera.scale,
+    if (!following) {
+      void manualOffset.set({
+        x: manualOffset.current.x + event.clientX - drag.lastX,
+        y: manualOffset.current.y + event.clientY - drag.lastY,
+      }, { duration: 0 })
     }
     drag = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY }
   }
@@ -54,20 +68,21 @@
   }
 
   function zoom(factor: number, clientX?: number, clientY?: number) {
-    const scale = Math.max(minScale, Math.min(maxScale, camera.scale * factor))
-    if (scale === camera.scale) return
+    if (following) return
+    const nextScale = Math.max(minScale, Math.min(maxScale, scale * factor))
+    if (nextScale === scale) return
 
     const bounds = viewport.getBoundingClientRect()
     const pivotX = clientX === undefined ? 0 : clientX - bounds.left - bounds.width / 2
     const pivotY = clientY === undefined ? 0 : clientY - bounds.top - bounds.height / 2
-    const ratio = scale / camera.scale
+    const ratio = nextScale / scale
 
     // Keep the scene point under the cursor in the same place on screen.
-    camera = {
-      x: pivotX + (camera.x - pivotX) * ratio,
-      y: pivotY + (camera.y - pivotY) * ratio,
-      scale,
-    }
+    void manualOffset.set({
+      x: pivotX + (manualOffset.current.x - pivotX) * ratio,
+      y: pivotY + (manualOffset.current.y - pivotY) * ratio,
+    }, { duration: 0 })
+    scale = nextScale
   }
 
   onMount(() => {
@@ -122,8 +137,8 @@
   onpointercancel={endDrag}
   onlostpointercapture={endDrag}
 >
-  {@render background?.(camera.x, camera.scale)}
-  <div class="world" bind:this={world} style:transform={`translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`}>
+  {@render background?.(offsetX, scale)}
+  <div class="world" bind:this={world} style:transform={`translate(${offsetX}px, ${offsetY}px) scale(${scale})`}>
     {@render children(leftFromCenter)}
   </div>
 </div>

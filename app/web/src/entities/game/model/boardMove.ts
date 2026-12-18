@@ -21,7 +21,7 @@ export function playBoardMove(position: Position, move: BoardMoveView): Position
   })
 }
 
-export function previewCapture(position: Position, path: readonly SquareCoord[], move: BoardMoveView) {
+export function previewCapture(position: Pick<Position, 'board' | 'turn'>, path: readonly SquareCoord[], move: BoardMoveView) {
   const board = applyMove(position.board, { path: path.map(toIndex), captured: [] }, position.turn)
   const landings = path.slice(1)
   const captured = move.captured.filter(square => landings.some((to, i) => isBetween(square, path[i], to)))
