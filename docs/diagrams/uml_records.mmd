@@ -1,0 +1,39 @@
+classDiagram
+  class GameRecord {
+    +version 1
+    +SetupRequest setup
+    +GameMeta meta
+    +Ply[] plies
+  }
+  class Ply {
+    +BoardMove move
+    +MoveInfo info
+  }
+  class BoardMove {
+    +number[] path
+    +number[] captured
+  }
+  class Match5DRecord {
+    +version 1
+    +Config5D config
+    +SubMove[] moves
+  }
+  class SubMove {
+    +kind board|pass|timeJump|hop
+    +number timeline
+    +number square
+    +number toPly
+    +number toTimeline
+  }
+  class Config5D {
+    +branching
+    +number maxTimelines
+    +timeCapture A|B
+    +bool lHop
+    +bool rescue
+    +bool rescueWindow
+  }
+  GameRecord "1" *-- "0..*" Ply
+  Ply "1" *-- "1" BoardMove
+  Match5DRecord "1" *-- "0..*" SubMove
+  Match5DRecord "1" *-- "1" Config5D

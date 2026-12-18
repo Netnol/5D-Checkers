@@ -29,8 +29,8 @@ export function validateConfig(c: Config5D): string[] {
     e.push('branching.mode должен быть "charges" или "imbalance"');
   if (!Number.isInteger(c.branching.limit) || c.branching.limit <= 0)
     e.push('branching.limit должен быть целым числом больше 0');
-  if (!Number.isInteger(c.maxTimelines) || c.maxTimelines < 2)
-    e.push('maxTimelines должен быть целым числом ≥ 2');
+  if (!Number.isInteger(c.maxTimelines) || c.maxTimelines < 0 || c.maxTimelines === 1)
+    e.push('maxTimelines должен быть 0 (без ограничения) или целым ≥ 2');
   return e;
 }
 
@@ -39,7 +39,7 @@ export interface BoardNode {
   readonly ply: number; readonly timeline: number; readonly captured: Captured;
   readonly quietPlies: number;   // тихие ходы дамкой подряд на этой доске
 }
-export type MatchResult = 'ongoing' | 'w' | 'b' | 'draw';
+export type MatchStatus = 'ongoing' | 'w' | 'b' | 'draw';
 export interface MatchState {
   heads: Map<number, BoardNode>;
   charges: { w: number; b: number };
@@ -48,7 +48,7 @@ export interface MatchState {
   history: string[];
   pendingWin: Color | null;   // кому дано окно спасения
   drawOffer: Color | null;
-  result: MatchResult;
+  result: MatchStatus;
   created: { w: number; b: number };   // сколько веток создал каждый
   owners: Map<number, Color>;          // l → создатель (корня тут нет)
   order: number[];                     // порядок создания веток
@@ -85,6 +85,9 @@ export const activeTimelines = (s: MatchState): number[] => {
   const off = new Set(inactiveTimelines(s));
   return timelineIds(s).filter(l => !off.has(l));
 };
+
+export const isActive = (s: MatchState, l: number): boolean =>
+  !inactiveTimelines(s).includes(l);
 
 // Ключ повторения: БЕЗ ply (иначе состояние никогда не повторится)
 export function stateKey(s: MatchState): string {
@@ -126,21 +129,19 @@ export function boardMoves(s: MatchState, l: number): BoardMove[] {
 // путешествия (общие помощники работают для любого цвета — нужно для оценки выбитости)
 function timeTargetsFor(s: MatchState, l: number, sq: number, color: Color) {
   const h = s.heads.get(l);
-  if (!h || s.charges[color] <= 0 || s.heads.size >= s.config.maxTimelines) return [];
-  const square = bit(sq);
-  if (!(h.board[color] & h.board.k & square)) return [];
+  const cap = s.config.maxTimelines;
+  if (!h || s.charges[color] <= 0 || (cap > 0 && s.heads.size >= cap)) return [];
+  if (!isActive(s, l)) return [];   // с неактивной ветки в прошлое прыгать нельзя
+  const mine = color === 'w' ? h.board.w : h.board.b;
+  if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
   const out: { ply: number; capture: boolean }[] = [];
   let n = h.parent;
-  // Skip the continuous history of the king staying on this square.
-  while (n && (n.board[color] & n.board.k & square)) n = n.parent;
-
   while (n) {
-    if (occ(n.board) & square) {
-      if (s.config.timeCapture === 'A' && (n.board[other(color)] & square)) {
-        out.push({ ply: n.ply, capture: true });
-      }
-      break;
+    if (occ(n.board) & bit(sq)) {
+      const enemy = color === 'w' ? n.board.b : n.board.w;   // цвет читаем с доски В ПРОШЛОМ
+      if (s.config.timeCapture === 'A' && (enemy & bit(sq))) out.push({ ply: n.ply, capture: true });
+      break;                                                // первая занятая — стена
     }
     out.push({ ply: n.ply, capture: false });
     n = n.parent;
@@ -156,6 +157,7 @@ function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): numb
   if (!s.config.lHop) return [];
   const h = s.heads.get(l);
   if (!h || h.ply !== present(s)) return [];
+  if (!isActive(s, l)) return [];                    // ← источник должен быть активен
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
@@ -163,6 +165,7 @@ function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): numb
   for (const j of [i - 1, i + 1]) {
     if (j < 0 || j >= ids.length) continue;
     const t = ids[j], th = s.heads.get(t)!;
+    if (!isActive(s, t)) continue;                     // ← цель тоже активна
     if (th.ply !== present(s)) continue;
     if (occ(th.board) & bit(sq)) continue;
     const targetMine = color === 'w' ? th.board.w : th.board.b;
@@ -332,3 +335,11 @@ export const pendingBoards = (s: MatchState): number[] => {
     const h = s.heads.get(l)!; return h.ply === P && h.turn === s.turn;
   });
 };
+
+export const allSubMoves = (s: MatchState): SubMove[] =>
+  s.result === 'ongoing' ? timelineIds(s).flatMap(l => legalSubMoves(s, l)) : [];
+
+// Подходы, продвигающие ход: только доски на фронте с нашей очередью.
+// Гарантия прогресса: каждый такой подход увеличивает present → ход завершается.
+export const playableSubMoves = (s: MatchState): SubMove[] =>
+  s.result === 'ongoing' ? pendingBoards(s).flatMap(l => legalSubMoves(s, l)) : [];

@@ -1,5 +1,5 @@
 import { popcount, bits, sqY } from './board';
-import { generateMoves } from './moves';
+import { generateMoves, quietMobility } from './moves';
 import type { Position } from './game';
 
 export interface EvalWeights { men: number; kings: number; advance: number; mobility: number; backRank: number }
@@ -21,7 +21,7 @@ export function features(p: Position): Features {
     men: popcount(wMen) - popcount(bMen),
     kings: popcount(bd.w & bd.k) - popcount(bd.b & bd.k),
     advance: advW - advB,
-    mobility: generateMoves(bd, 'w').length - generateMoves(bd, 'b').length,
+    mobility: quietMobility(bd, 'w') - quietMobility(bd, 'b'),
     backRank: popcount(bd.w & WHITE_HOME) - popcount(bd.b & BLACK_HOME),
   };
 }

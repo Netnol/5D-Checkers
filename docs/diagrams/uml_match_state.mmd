@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Ongoing
+  Ongoing --> Ongoing: подход, ход не передан
+  Ongoing --> PendingWin: конец хода, порог пройден, rescueWindow=true
+  Ongoing --> Win: конец хода, порог пройден, rescueWindow=false
+  Ongoing --> Draw: повторение / соглашение / застой
+  PendingWin --> Win: соперник не спасся
+  PendingWin --> Ongoing: спасение, очки отозваны
+  Win --> [*]
+  Draw --> [*]

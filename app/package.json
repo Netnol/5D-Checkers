@@ -10,7 +10,8 @@
     "scripts": {
         "test": "vitest run",
         "dev": "npm run dev -w web --",
-        "tune": "tsx cli/src/tune.ts"
+        "tune": "tsx cli/src/tune.ts",
+        "compare": "tsx cli/src/compare.ts"
     },
     "engines": {
         "node": ">=22.12.0"
