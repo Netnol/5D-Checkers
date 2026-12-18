@@ -15,3 +15,4 @@ export * from './eval5d';
 export * from './optimizers/bellman5d';
 export * from './optimizers/random5d';
 export * from './optimizers/match5d';
+export * from './notation5d';
