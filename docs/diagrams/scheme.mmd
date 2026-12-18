@@ -1,0 +1,15 @@
+flowchart TD
+  SA["Имитация отжига<br/>w* = argmax WinRate(w)"]
+  EV["Оценка позиции<br/>V_w(s) = w · φ(s)"]
+  BEL["Схема Беллмана<br/>V(s) = max/min по подходам"]
+  RUN["Runner партии<br/>match.ts / match5d.ts"]
+  FIT["WinRate → fitness"]
+  UI["Интерфейс<br/>шкала, разбор хода, пророчество"]
+
+  SA -->|веса w| EV
+  EV -->|значение листа| BEL
+  BEL -->|ход, value, rootScores| RUN
+  RUN -->|результаты партий| FIT
+  FIT -->|целевая функция| SA
+  BEL -->|rootScores, loss| UI
+  SA -->|траектория trace| UI
