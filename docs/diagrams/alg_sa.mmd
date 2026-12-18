@@ -1,0 +1,25 @@
+flowchart TD
+  A(["Начало"]) --> B[/"Ввод: границы весов, seeds, эталоны, T0, Tmin, steps"/]
+  B --> C{"Валидация параметров?"}
+  C -- ошибка --> E[/"Вывод ошибки"/]
+  E --> Z(["Конец"])
+  C -- ок --> D["w = w0; f = WinRate(w); bestW = w; bestF = f"]
+  D --> F{{"Подготовка: i = 0, T = T0, alpha = (Tmin/T0) в степени 1/(steps-1)"}}
+  F --> G{"i меньше steps?"}
+  G -- нет --> O[/"Вывод: bestWeights, bestFitness, trace, timeMs"/]
+  O --> Z
+  G -- да --> H["Возмущение: ключ k, шаг пропорционален T, приведение к границам"]
+  H --> I["fc = WinRate(cand)"]
+  I --> J{"fc не меньше f, либо rng меньше exp((fc-f)/T)?"}
+  J -- да --> K["Принять: w = cand, f = fc"]
+  J -- нет --> L["Отклонить"]
+  K --> M{"f больше bestF?"}
+  L --> M
+  M -- да --> N["bestW = w; bestF = f"]
+  M -- нет --> P["T = T * alpha"]
+  N --> P
+  P --> Q{"i кратно 40?"}
+  Q -- да --> R["Возврат к лучшему: w = bestW, f = bestF"]
+  Q -- нет --> S["i = i + 1"]
+  R --> S
+  S --> G
