@@ -2,12 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { bellman5d } from '../src/optimizers/bellman5d';
 import { playMatch5d, playTurn5d, bellman5dPolicy, random5dPolicy } from '../src/optimizers/match5d';
 import { evaluate5d, features5d, WIN_5D } from '../src/eval5d';
-import { startMatch, DEFAULT_CONFIG, present, scores } from '../src/state';
+import { startMatch, DEFAULT_CONFIG, present, scores, applySubMove } from '../src/state';
 import type { MatchState, Config5D } from '../src/state';
 import { empty, put, idx } from '../src/board';
 import type { Board, Color } from '../src/board';
 import { emptyCaptured } from '../src/game';
 import { mulberry32 } from '../src/rng';
+import { createMatch, playableSubMoves } from '../src/state';
+import type { MatchSetup } from '../src/state';
+import type { SetupPiece } from '../src/setup';
 
 const one = (board: Board, turn: Color = 'w'): MatchState => ({
   ...startMatch(),
@@ -71,6 +74,101 @@ describe('5D-бот', () => {
     expect(scores(s3).possible).toBeGreaterThan(scores(s2).possible);      // знаменатель вырос
     expect(features5d(s3).threshold).toBeLessThan(features5d(s2).threshold);
     expect(evaluate5d(s3)).toBeLessThan(evaluate5d(s2));
+  });
+
+  // Дамка была на (4,4) в прошлом? Нет: в прошлом она на (0,0), сейчас на (4,4).
+  // Клетка (4,4) в прошлом пуста -> прыжок назад возможен.
+  const kingScenario: MatchSetup = {
+    history: [
+      [{ x: 0, y: 0, color: 'w', king: true }, { x: 7, y: 7, color: 'b', king: false }],
+      [{ x: 4, y: 4, color: 'w', king: true }, { x: 7, y: 7, color: 'b', king: false }],
+    ],
+    turn: 'w',
+  };
+
+  it('сценарий с дамкой: прыжок доступен и создаёт ветку', () => {
+    const s = createMatch(kingScenario);
+    const jumps = playableSubMoves(s).filter(m => m.kind === 'timeJump');
+    expect(jumps.length).toBeGreaterThan(0);
+    const s2 = applySubMove(s, jumps[0]);
+    expect(s2.heads.size).toBe(2);
+  });
+
+  it('5D-матч со сценарием доходит до ветвления', () => {
+    const s = playMatch5d(bellman5dPolicy(1), random5dPolicy, mulberry32(5),
+                          DEFAULT_CONFIG, 60, kingScenario);
+    expect(s.heads.size).toBeGreaterThanOrEqual(1);
+    expect(['ongoing', 'w', 'b', 'draw']).toContain(s.result);
+  });
+
+  // Сценарий как в CLI: дамка была на a1, сейчас на e5; есть простые, чтобы
+  // исходная доска не стала выбитой после ухода дамки.
+  const jumpScenario: MatchSetup = {
+    history: [
+      [{ x: 0, y: 0, color: 'w', king: true },
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 4, y: 2, color: 'w', king: false },
+      { x: 1, y: 5, color: 'b', king: false },
+      { x: 7, y: 5, color: 'b', king: false },
+      { x: 3, y: 7, color: 'b', king: true }],
+      [{ x: 4, y: 4, color: 'w', king: true },
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 4, y: 2, color: 'w', king: false },
+      { x: 1, y: 5, color: 'b', king: false },
+      { x: 7, y: 5, color: 'b', king: false },
+      { x: 3, y: 7, color: 'b', king: true }],
+    ],
+    turn: 'w',
+  };
+
+  // В прошлом на клетке дамки стоит ВРАГ — режим A должен дать взятие сквозь время.
+  const captureScenario: MatchSetup = {
+    history: [
+      [{ x: 0, y: 0, color: 'w', king: true },
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 4, y: 2, color: 'w', king: false },
+      { x: 4, y: 4, color: 'b', king: false },
+      { x: 1, y: 5, color: 'b', king: false }],
+      [{ x: 4, y: 4, color: 'w', king: true },
+      { x: 2, y: 2, color: 'w', king: false },
+      { x: 4, y: 2, color: 'w', king: false },
+      { x: 1, y: 5, color: 'b', king: false }],
+    ],
+    turn: 'w',
+  };
+
+  it('нейтральный прыжок не выбирается: заряд тратится впустую', () => {
+    const s = createMatch(jumpScenario);
+    expect(playableSubMoves(s).some(m => m.kind === 'timeJump')).toBe(true);
+    const r = bellman5d.solve(s, { depth: 2 }, mulberry32(1));
+    expect(r.move!.kind).not.toBe('timeJump');
+  });
+
+  it('взятие сквозь время выгодно и выбирается на глубине 2', () => {
+    const s = createMatch(captureScenario, { ...DEFAULT_CONFIG, timeCapture: 'A' });
+    const jumps = playableSubMoves(s).filter(m => m.kind === 'timeJump');
+    expect(jumps.length).toBe(1);
+    const r = bellman5d.solve(s, { depth: 2 }, mulberry32(1));
+    expect(r.move!.kind).toBe('timeJump');
+    const s2 = applySubMove(s, r.move!);
+    expect(s2.heads.size).toBe(2);
+  });
+
+  it('прыжок создаёт ветку и продвигает фронт назад', () => {
+    const s = createMatch(jumpScenario);
+    const jump = playableSubMoves(s).find(m => m.kind === 'timeJump')!;
+    const s2 = applySubMove(s, jump);
+    expect(s2.heads.size).toBe(2);
+    expect(present(s2)).toBeLessThan(present(s) + 1);
+  });
+
+  it('режим A даёт взятие сквозь время, режим B — нет', () => {
+    const sB = createMatch(captureScenario, { ...DEFAULT_CONFIG, timeCapture: 'B' });
+    const sA = createMatch(captureScenario, { ...DEFAULT_CONFIG, timeCapture: 'A' });
+    expect(playableSubMoves(sB).filter(m => m.kind === 'timeJump')).toHaveLength(0);
+    const a = playableSubMoves(sA).filter(m => m.kind === 'timeJump');
+    expect(a).toHaveLength(1);
+    expect(a[0].kind === 'timeJump' && a[0].capture).toBe(true);
   });
 });
 

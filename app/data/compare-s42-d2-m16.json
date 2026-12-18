@@ -1,7 +1,7 @@
 {
   "seed": 42,
   "depth": 2,
-  "tau": 1,
+  "tau": 10,
   "matches": 16,
   "maxPlies": 120,
   "rows": [
@@ -20,7 +20,7 @@
       }
     },
     {
-      "engine": "expectimax-softmax-tau1",
+      "engine": "expectimax-softmax-tau10",
       "scores": {
         "random": 1,
         "minimax-2": 0.59375

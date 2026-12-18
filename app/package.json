@@ -11,7 +11,8 @@
         "test": "vitest run",
         "dev": "npm run dev -w web --",
         "tune": "tsx cli/src/tune.ts",
-        "compare": "tsx cli/src/compare.ts"
+        "compare": "tsx cli/src/compare.ts",
+        "compare5d": "tsx cli/src/compare5d.ts"
     },
     "engines": {
         "node": ">=22.12.0"

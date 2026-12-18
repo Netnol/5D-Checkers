@@ -1,5 +1,5 @@
-import type { MatchState, Config5D, SubMove } from '../state';
-import { startMatch, applySubMove, DEFAULT_CONFIG } from '../state';
+import type { MatchState, Config5D, SubMove, MatchSetup } from '../state';
+import { startMatch, applySubMove, DEFAULT_CONFIG, createMatch } from '../state';
 import type { RNG } from '../rng';
 import type { Eval5DWeights } from '../eval5d';
 import { bellman5d } from './bellman5d';
@@ -25,12 +25,13 @@ export function playTurn5d(s: MatchState, policy: Policy5D, rng: RNG, maxSubMove
 }
 
 export function playMatch5d(white: Policy5D, black: Policy5D, rng: RNG,
-                            config: Config5D = DEFAULT_CONFIG, maxTurns = 120): MatchState {
-  let s = startMatch(config);
+                            config: Config5D = DEFAULT_CONFIG, maxTurns = 120,
+                            setup?: MatchSetup): MatchState {
+  let s = setup ? createMatch(setup, config) : startMatch(config);
   for (let i = 0; i < maxTurns && s.result === 'ongoing'; i++) {
     const before = s.turn;
     s = playTurn5d(s, s.turn === 'w' ? white : black, rng);
-    if (s.turn === before && s.result === 'ongoing') break; // никто не смог ходить
+    if (s.turn === before && s.result === 'ongoing') break;
   }
   return s;
 }

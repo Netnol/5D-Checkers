@@ -4,6 +4,8 @@ import { generateMoves, applyMove } from './moves';
 import type { BoardMove } from './moves';
 import { emptyCaptured, sameMove, DRAW_QUIET_PLIES } from './game';
 import type { Captured } from './game';
+import { empty, put, idx, onBoard } from './board';
+import type { SetupPiece } from './setup';
 
 export type BranchingMode = 'charges' | 'imbalance';
 export interface Config5D {
@@ -22,6 +24,12 @@ export const DEFAULT_CONFIG: Config5D = {
   drawByAgreement: true, drawByQuietPlies: true, maxTimelines: 12,
   rescueWindow: true,
 };
+
+export interface MatchSetup {
+  history: SetupPiece[][];   // history[0] — корень, последний — голова
+  turn: Color;               // чья очередь на голове
+  charges?: { w: number; b: number };
+}
 
 export function validateConfig(c: Config5D): string[] {
   const e: string[] = [];
@@ -304,6 +312,66 @@ export function applySubMove(s: MatchState, mv: SubMove): MatchState {
 
   const next: MatchState = { ...s, heads, charges, created, owners, order };
   return canEndTurn(next) ? endTurn(next) : next;
+}
+
+function placePieces(pieces: SetupPiece[]): { ok: true; board: Board } | { ok: false; errors: string[] } {
+  const errors: string[] = [];
+  const seen = new Set<number>();
+  const count = { w: 0, b: 0 };
+  let bd = empty();
+  for (const p of pieces) {
+    if (!Number.isInteger(p.x) || !Number.isInteger(p.y) || !onBoard(p.x, p.y)) {
+      errors.push(`Координаты (${p.x}, ${p.y}) вне доски 8x8`); continue;
+    }
+    const at = `${p.x},${p.y}`;
+    if ((p.x + p.y) % 2 !== 0) { errors.push(`${at}: светлая клетка`); continue; }
+    const i = idx(p.x, p.y);
+    if (seen.has(i)) { errors.push(`${at}: две фигуры на одной клетке`); continue; }
+    seen.add(i);
+    if (p.color !== 'w' && p.color !== 'b') { errors.push(`${at}: неизвестный цвет`); continue; }
+    count[p.color]++;
+    if (!p.king && p.y === (p.color === 'w' ? 7 : 0))
+      errors.push(`${at}: простая на последнем ряду обязана быть дамкой`);
+    bd = put(bd, i, p.color, p.king);
+  }
+  if (count.w > 12 || count.b > 12) errors.push('Не более 12 фигур каждого цвета');
+  return errors.length ? { ok: false, errors } : { ok: true, board: bd };
+}
+
+// Сценарий: цепочка досок одного таймлайна. Очередь чередуется назад от головы.
+export function createMatch(setup: MatchSetup, config: Config5D = DEFAULT_CONFIG): MatchState {
+  const errs = validateConfig(config);
+  if (errs.length) throw new Error(`Некорректная конфигурация: ${errs.join('; ')}`);
+  if (!setup.history.length) throw new Error('Сценарий должен содержать хотя бы одну доску');
+
+  const boards: Board[] = [];
+  for (let i = 0; i < setup.history.length; i++) {
+    const r = placePieces(setup.history[i]);
+    if (!r.ok) throw new Error(`Доска ${i}: ${r.errors.join('; ')}`);
+    boards.push(r.board);
+  }
+
+  const n = boards.length;
+  let node: BoardNode | null = null;
+  for (let i = 0; i < n; i++) {
+    const flips = n - 1 - i;
+    const turn: Color = flips % 2 === 0 ? setup.turn : other(setup.turn);
+    node = { board: boards[i], turn, parent: node, ply: i, timeline: 0,
+             captured: emptyCaptured(), quietPlies: 0 };
+  }
+  const head = node!;
+  const free = config.branching.mode === 'imbalance';
+  const ch = setup.charges ?? (free ? { w: Infinity, b: Infinity }
+                                  : { w: config.branching.limit, b: config.branching.limit });
+  const s: MatchState = {
+    heads: new Map([[0, head]]), charges: { ...ch }, turn: setup.turn, config,
+    history: [], pendingWin: null, drawOffer: null, result: 'ongoing',
+    created: { w: 0, b: 0 }, owners: new Map(), order: [],
+  };
+  if (legalSubMoves(s, 0).length === 0)
+    throw new Error('У стороны, которой предоставлен ход, нет легальных подходов');
+  s.history = [stateKey(s)];
+  return s;
 }
 
 export function offerDraw(s: MatchState): MatchState {

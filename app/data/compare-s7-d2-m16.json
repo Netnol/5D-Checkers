@@ -1,0 +1,30 @@
+{
+  "seed": 7,
+  "depth": 2,
+  "tau": 1,
+  "matches": 16,
+  "maxPlies": 120,
+  "rows": [
+    {
+      "engine": "minimax",
+      "scores": {
+        "random": 1,
+        "minimax-2": 0.5
+      }
+    },
+    {
+      "engine": "expectimax-uniform",
+      "scores": {
+        "random": 1,
+        "minimax-2": 0.5
+      }
+    },
+    {
+      "engine": "expectimax-softmax-tau1",
+      "scores": {
+        "random": 1,
+        "minimax-2": 0.515625
+      }
+    }
+  ]
+}
