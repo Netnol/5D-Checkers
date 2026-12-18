@@ -1,0 +1,17 @@
+flowchart TB
+  student["Студент"]
+  teacher["Преподаватель"]
+  subgraph B["5D Checkers"]
+    spa["Web SPA<br/>Svelte 5 + TS, Vite<br/>доски, таймлайны, шкала, разбор"]
+    core["Core library<br/>TypeScript, @checkers5d/core<br/>правила, 5D-состояние, Беллман, SA"]
+    store["localStorage<br/>партии в JSON<br/>GameRecord / Match5DRecord"]
+    cli["CLI<br/>Node + tsx<br/>прогон SA"]
+    data["app/data/*.json<br/>журналы настройки, holdout"]
+  end
+  student --> spa
+  teacher --> spa
+  teacher --> cli
+  spa -->|импорт API| core
+  spa -->|чтение и запись партий| store
+  cli -->|импорт API| core
+  cli -->|пишет журнал| data

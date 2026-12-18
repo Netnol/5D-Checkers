@@ -1,0 +1,37 @@
+flowchart TB
+  spa["Web SPA"]
+  cli["CLI"]
+  subgraph C["Core library"]
+    rules["board / moves / game<br/>русские шашки, партия"]
+    setup["setup<br/>валидация позиции"]
+    state["state<br/>5D: таймлайны, present, очки"]
+    ev["eval / eval5d<br/>V = w * phi(s)"]
+    bell["optimizers/bellman, bellman5d<br/>минимакс + альфа-бета"]
+    rnd["optimizers/random, random5d<br/>baseline"]
+    sa["optimizers/sa<br/>имитация отжига"]
+    run["optimizers/match, match5d<br/>runner партий"]
+    not["notation / notation5d<br/>запись, реплей, отмотка"]
+    rng["rng<br/>mulberry32"]
+    itf["types<br/>Optimizer"]
+  end
+  spa --> rules
+  spa --> state
+  spa --> not
+  spa --> bell
+  spa --> setup
+  cli --> sa
+  bell --> ev
+  bell --> rules
+  bell --> itf
+  bell --> rng
+  sa --> run
+  sa --> rng
+  run --> bell
+  run --> rnd
+  run --> rules
+  state --> rules
+  ev --> rules
+  ev --> state
+  not --> rules
+  not --> state
+  setup --> rules

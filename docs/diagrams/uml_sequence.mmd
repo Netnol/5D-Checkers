@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor P as Игрок
+  participant UI as GameScreen
+  participant B as core bellman
+  participant N as core notation
+  P->>UI: клик по фигуре и цели
+  UI->>B: compareWithBest(position, move, depth)
+  B-->>UI: playerValue, bestValue, bestMove, loss
+  UI->>B: play(position, move)
+  B-->>UI: новая позиция
+  UI->>N: appendPly(record, move, info)
+  UI->>B: solve(position, depth, rng)
+  B-->>UI: value, rootScores, nodes, timeMs
+  UI-->>P: шкала и разбор хода
+  UI->>B: solve для бота
+  B-->>UI: ход бота
+  UI-->>P: ход бота на доске

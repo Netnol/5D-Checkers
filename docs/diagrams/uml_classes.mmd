@@ -1,0 +1,53 @@
+classDiagram
+  class Optimizer {
+    <<interface>>
+    +name string
+    +solve(problem, params, rng)
+  }
+  class Position {
+    +Board board
+    +Color turn
+    +number ply
+    +number quietPlies
+    +Captured captured
+  }
+  class MatchState {
+    +Map heads
+    +charges
+    +Color turn
+    +Config5D config
+    +MatchStatus result
+  }
+  class BoardNode {
+    +Board board
+    +Color turn
+    +number ply
+    +number timeline
+    +number quietPlies
+  }
+  class SearchResult {
+    +BoardMove move
+    +number value
+    +number nodes
+    +number timeMs
+    +rootScores
+  }
+  class TuningResult {
+    +EvalWeights bestWeights
+    +number bestFitness
+    +trace
+  }
+  class bellman
+  class bellman5d
+  class sa
+  class randomBot
+  Optimizer <|.. bellman
+  Optimizer <|.. bellman5d
+  Optimizer <|.. sa
+  Optimizer <|.. randomBot
+  MatchState "1" *-- "1..*" BoardNode : heads
+  BoardNode --> BoardNode : parent
+  bellman ..> Position
+  bellman ..> SearchResult
+  bellman5d ..> MatchState
+  sa ..> TuningResult
