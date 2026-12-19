@@ -170,21 +170,29 @@ export function timeTargets(s: MatchState, l: number, sq: number) {
 function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): number[] {
   if (!s.config.lHop) return [];
   const h = s.heads.get(l);
-  if (!h || h.ply !== present(s)) return [];
-  if (!isActive(s, l)) return [];                    // ← источник должен быть активен
+  const P = present(s);
+  if (!h || h.ply !== P) return [];
+  if (!isActive(s, l)) return [];
   const mine = color === 'w' ? h.board.w : h.board.b;
   if (!(mine & h.board.k & bit(sq))) return [];
   if (generateMoves(h.board, color).some(m => m.captured.length > 0)) return [];
-  const ids = timelineIds(s), i = ids.indexOf(l), out: number[] = [];
-  for (const j of [i - 1, i + 1]) {
-    if (j < 0 || j >= ids.length) continue;
-    const t = ids[j], th = s.heads.get(t)!;
-    if (!isActive(s, t)) continue;                     // ← цель тоже активна
-    if (th.ply !== present(s)) continue;
-    if (occ(th.board) & bit(sq)) continue;
-    const targetMine = color === 'w' ? th.board.w : th.board.b;
-    if (!s.config.rescue && targetMine === 0) continue;      // спасение запрещено
-    out.push(t);
+
+  const ids = timelineIds(s);
+  const i = ids.indexOf(l);
+  const out: number[] = [];
+
+  for (const dir of [-1, 1]) {
+    for (let j = i + dir; j >= 0 && j < ids.length; j += dir) {
+      const t = ids[j];
+      if (!isActive(s, t)) break;                 // неактивная ветка — стена
+      const th = s.heads.get(t)!;
+      const at = nodeAtPly(th, P);                // доска этого таймлайна в момент present
+      if (at && (occ(at.board) & bit(sq))) break;  // занятая клетка — стена
+      if (th.ply !== P) continue;                 // цель обязана быть на фронте
+      const targetMine = color === 'w' ? th.board.w : th.board.b;
+      if (!s.config.rescue && targetMine === 0) continue;
+      out.push(t);
+    }
   }
   return out;
 }

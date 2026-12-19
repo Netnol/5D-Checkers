@@ -175,6 +175,18 @@ describe('5D: перескок, очки, клинч, ничья', () => {
     const offered = offerDraw(match(node(kingBoard, 'w', 5, null)));
     expect(acceptDraw({ ...offered, turn: 'b' }).result).toBe('draw');
   });
+
+  it('l-перескок идёт через пустые таймлайны и упирается в занятый', () => {
+    const three = [node(kingsBoard, 'w', 5, null, 0),
+                  node(plainBoard, 'w', 5, null, 1),
+                  node(plainBoard, 'w', 5, null, 2)];
+    expect(hopTargets(match(three), 0, idx(0, 0))).toEqual([1, 2]);
+
+    const blocked = [node(kingsBoard, 'w', 5, null, 0),
+                    node(put(plainBoard, idx(0, 0), 'b'), 'w', 5, null, 1),
+                    node(plainBoard, 'w', 5, null, 2)];
+    expect(hopTargets(match(blocked), 0, idx(0, 0))).toEqual([]);
+  });
 });
 
 const kingsBoard = put(put(empty(), idx(0, 0), 'w', true), idx(7, 7), 'b', true);
