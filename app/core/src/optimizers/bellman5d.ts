@@ -1,6 +1,6 @@
 import type { Optimizer } from '../types';
 import type { MatchState, SubMove } from '../state';
-import { applySubMove, playableSubMoves } from '../state';
+import { applySubMove, playableSubMoves, sameSubMove } from '../state';
 import { evaluate5d, DEFAULT_5D_WEIGHTS, WIN_5D } from '../eval5d';
 import type { Eval5DWeights } from '../eval5d';
 
@@ -70,3 +70,18 @@ export const bellman5d: Optimizer<MatchState, Search5DResult> = {
              timeMs: performance.now() - t0, depth, rootScores };
   },
 };
+
+export function compareWithBest5d(s: MatchState, mv: SubMove, depth = 2,
+                                  w: Eval5DWeights = DEFAULT_5D_WEIGHTS) {
+  const c = { nodes: 0 };
+  const scores = playableSubMoves(s).map(move => ({
+    move, value: search(applySubMove(s, move), depth - 1, -Infinity, Infinity, w, c),
+  }));
+  const mine = scores.find(x => sameSubMove(x.move, mv));
+  if (!mine || scores.length === 0) return null;
+  const sign = s.turn === 'w' ? 1 : -1;
+  let best = scores[0];
+  for (const x of scores) if (sign * x.value > sign * best.value) best = x;
+  return { playerValue: mine.value, bestValue: best.value, bestMove: best.move,
+           loss: sign * (best.value - mine.value) };
+}

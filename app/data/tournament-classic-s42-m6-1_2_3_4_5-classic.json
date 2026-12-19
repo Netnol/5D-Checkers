@@ -1,0 +1,296 @@
+{
+  "mode": "classic",
+  "seed": 42,
+  "matches": 6,
+  "depths": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "maxPlies": 120,
+  "maxTurns": 200,
+  "configs": {
+    "classic": {
+      "branching": {
+        "mode": "charges",
+        "limit": 2
+      },
+      "timeCapture": "B",
+      "lHop": true,
+      "rescue": true,
+      "drawByAgreement": true,
+      "drawByQuietPlies": true,
+      "maxTimelines": 12,
+      "rescueWindow": true,
+      "hopCapture": false
+    }
+  },
+  "perConfig": {
+    "classic": {
+      "random": {
+        "d1": {
+          "score": 7,
+          "games": 12,
+          "win": 7,
+          "draw": 0,
+          "loss": 5,
+          "unfinished": 0,
+          "plies": 551,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 20
+        },
+        "d2": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 472,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 29
+        },
+        "d3": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 512,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 107
+        },
+        "d4": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 460,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 322
+        },
+        "d5": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 454,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 1274
+        }
+      },
+      "d1": {
+        "d2": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 440,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 27
+        },
+        "d3": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 448,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 90
+        },
+        "d4": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 488,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 471
+        },
+        "d5": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 460,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 1432
+        }
+      },
+      "d2": {
+        "d3": {
+          "score": 2.5,
+          "games": 12,
+          "win": 2,
+          "draw": 1,
+          "loss": 9,
+          "unfinished": 0,
+          "plies": 724,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 172
+        },
+        "d4": {
+          "score": 0,
+          "games": 12,
+          "win": 0,
+          "draw": 0,
+          "loss": 12,
+          "unfinished": 0,
+          "plies": 672,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 538
+        },
+        "d5": {
+          "score": 0.5,
+          "games": 12,
+          "win": 0,
+          "draw": 1,
+          "loss": 11,
+          "unfinished": 0,
+          "plies": 696,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 1838
+        }
+      },
+      "d3": {
+        "d4": {
+          "score": 0.5,
+          "games": 12,
+          "win": 0,
+          "draw": 1,
+          "loss": 11,
+          "unfinished": 0,
+          "plies": 808,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 822
+        },
+        "d5": {
+          "score": 1.5,
+          "games": 12,
+          "win": 1,
+          "draw": 1,
+          "loss": 10,
+          "unfinished": 0,
+          "plies": 837,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 2659
+        }
+      },
+      "d4": {
+        "d5": {
+          "score": 4,
+          "games": 12,
+          "win": 3,
+          "draw": 2,
+          "loss": 7,
+          "unfinished": 0,
+          "plies": 900,
+          "boards": 0,
+          "kings": 0,
+          "jumpsTaken": 0,
+          "jumpChances": 0,
+          "front": 0,
+          "ms": 4749
+        }
+      },
+      "d5": {}
+    }
+  },
+  "overall": [
+    {
+      "engine": "random",
+      "avg": 0.11666666666666667
+    },
+    {
+      "engine": "d1",
+      "avg": 0.08333333333333333
+    },
+    {
+      "engine": "d2",
+      "avg": 0.45
+    },
+    {
+      "engine": "d3",
+      "avg": 0.5916666666666666
+    },
+    {
+      "engine": "d4",
+      "avg": 0.8583333333333334
+    },
+    {
+      "engine": "d5",
+      "avg": 0.9
+    }
+  ]
+}

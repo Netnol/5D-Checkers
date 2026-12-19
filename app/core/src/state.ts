@@ -17,12 +17,14 @@ export interface Config5D {
   drawByQuietPlies: boolean; // застой на всех досках → ничья
   maxTimelines: number;                                // технический предохранитель
   rescueWindow: boolean;   // давать ли сопернику ход на спасение перед фиксацией победы
+  hopCapture: boolean;   // взятие при l-перескоке между ветками
 }
 export const DEFAULT_CONFIG: Config5D = {
   branching: { mode: 'charges', limit: 2 },
   timeCapture: 'B', lHop: true, rescue: true,
   drawByAgreement: true, drawByQuietPlies: true, maxTimelines: 12,
   rescueWindow: true,
+  hopCapture: false,
 };
 
 export interface MatchSetup {
@@ -65,7 +67,7 @@ export type SubMove =
   | { kind: 'board'; timeline: number; move: BoardMove }
   | { kind: 'pass'; timeline: number }
   | { kind: 'timeJump'; timeline: number; square: number; toPly: number; capture: boolean }
-  | { kind: 'hop'; timeline: number; square: number; toTimeline: number };
+  | { kind: 'hop'; timeline: number; square: number; toTimeline: number; capture: boolean };
 
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 const removeAt = (b: Board, sq: number): Board =>
@@ -167,7 +169,9 @@ export function timeTargets(s: MatchState, l: number, sq: number) {
   return h && h.turn === s.turn ? timeTargetsFor(s, l, sq, s.turn) : [];
 }
 
-function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): number[] {
+function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): 
+{ timeline: number; capture: boolean }[] 
+{
   if (!s.config.lHop) return [];
   const h = s.heads.get(l);
   const P = present(s);
@@ -179,24 +183,33 @@ function hopTargetsFor(s: MatchState, l: number, sq: number, color: Color): numb
 
   const ids = timelineIds(s);
   const i = ids.indexOf(l);
-  const out: number[] = [];
-
+  const out: { timeline: number; capture: boolean }[] = [];
+  
   for (const dir of [-1, 1]) {
     for (let j = i + dir; j >= 0 && j < ids.length; j += dir) {
       const t = ids[j];
-      if (!isActive(s, t)) break;                 // неактивная ветка — стена
+      if (!isActive(s, t)) break;
       const th = s.heads.get(t)!;
-      const at = nodeAtPly(th, P);                // доска этого таймлайна в момент present
-      if (at && (occ(at.board) & bit(sq))) break;  // занятая клетка — стена
-      if (th.ply !== P) continue;                 // цель обязана быть на фронте
+      const at = nodeAtPly(th, P);
+      const occupied = at ? (occ(at.board) & bit(sq)) !== 0 : false;
+      const enemyAt = at ? ((color === 'w' ? at.board.b : at.board.w) & bit(sq)) !== 0 : false;
       const targetMine = color === 'w' ? th.board.w : th.board.b;
+
+      if (occupied) {
+        if (s.config.hopCapture && enemyAt && th.ply === P && (s.config.rescue || targetMine !== 0))
+          out.push({ timeline: t, capture: true });
+        break;                       // пройти сквозь занятую клетку нельзя
+      }
+      if (th.ply !== P) continue;    // не на фронте — не цель, но проходимо
       if (!s.config.rescue && targetMine === 0) continue;
-      out.push(t);
+      out.push({ timeline: t, capture: false });
     }
   }
   return out;
 }
-export function hopTargets(s: MatchState, l: number, sq: number): number[] {
+export function hopTargets(s: MatchState, l: number, sq: number): 
+{ timeline: number; capture: boolean }[] 
+{
   const h = s.heads.get(l);
   return h && h.turn === s.turn ? hopTargetsFor(s, l, sq, s.turn) : [];
 }
@@ -278,7 +291,7 @@ export function legalSubMoves(s: MatchState, l: number): SubMove[] {
       for (const t of timeTargets(s, l, sq))
         out.push({ kind: 'timeJump', timeline: l, square: sq, toPly: t.ply, capture: t.capture });
       for (const to of hopTargets(s, l, sq))
-        out.push({ kind: 'hop', timeline: l, square: sq, toTimeline: to });
+        out.push({ kind: 'hop', timeline: l, square: sq, toTimeline: to.timeline, capture: to.capture });
     }
     if (canPass(s, l)) out.push({ kind: 'pass', timeline: l });
   }
@@ -316,13 +329,20 @@ export function applySubMove(s: MatchState, mv: SubMove): MatchState {
     heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
     created[s.turn]++; owners.set(newL, s.turn); order.push(newL);
     charges[s.turn]--;
-  } else {
-    if (!hopTargets(s, mv.timeline, mv.square).includes(mv.toTimeline))
-      throw new Error('Недопустимый перескок между таймлайнами');
-    const th = heads.get(mv.toTimeline)!;
-    heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
-    heads.set(mv.toTimeline, successor(th, addKing(th.board, s.turn, mv.square), th.captured, th.quietPlies + 1));
-  }
+    } else {
+      const t = hopTargets(s, mv.timeline, mv.square)
+        .find(x => x.timeline === mv.toTimeline && x.capture === mv.capture);
+      if (!t) throw new Error('Недопустимый перескок между таймлайнами');
+      const th = heads.get(mv.toTimeline)!;
+      let dst = th.board, cap = th.captured;
+      if (t.capture) {
+        cap = addCaptured(cap, other(s.turn), dst, [mv.square]);
+        dst = removeAt(dst, mv.square);
+      }
+      heads.set(mv.timeline, successor(h, removeAt(h.board, mv.square), h.captured, h.quietPlies + 1));
+      heads.set(mv.toTimeline, successor(th, addKing(dst, s.turn, mv.square), cap,
+                                        t.capture ? 0 : th.quietPlies + 1));
+    }
 
   const next: MatchState = { ...s, heads, charges, created, owners, order };
   return canEndTurn(next) ? endTurn(next) : next;
@@ -425,3 +445,15 @@ export const allSubMoves = (s: MatchState): SubMove[] =>
 // Гарантия прогресса: каждый такой подход увеличивает present → ход завершается.
 export const playableSubMoves = (s: MatchState): SubMove[] =>
   s.result === 'ongoing' ? pendingBoards(s).flatMap(l => legalSubMoves(s, l)) : [];
+
+export function sameSubMove(a: SubMove, b: SubMove): boolean {
+  if (a.kind !== b.kind || a.timeline !== b.timeline) return false;
+  switch (a.kind) {
+    case 'board': return b.kind === 'board' && sameMove(a.move, b.move);
+    case 'pass': return true;
+    case 'timeJump': return b.kind === 'timeJump' && a.square === b.square
+                            && a.toPly === b.toPly && a.capture === b.capture;
+    case 'hop': return b.kind === 'hop' && a.square === b.square
+                       && a.toTimeline === b.toTimeline && a.capture === b.capture;
+  }
+}

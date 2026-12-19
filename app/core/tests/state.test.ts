@@ -124,7 +124,8 @@ describe('5D: настройки', () => {
   });
   it('rescue = false запрещает прыжок на доску без своих фигур', () => {
     const boards = twoHeads(kingBoard, put(empty(), idx(7, 7), 'b'));
-    expect(hopTargets(match(boards, 'w', { rescue: true }), 0, idx(0, 0))).toEqual([1]);
+    expect(hopTargets(match(boards, 'w', { rescue: true }), 0, idx(0, 0)))
+      .toEqual([{ timeline: 1, capture: false }]);
     expect(hopTargets(match(boards, 'w', { rescue: false }), 0, idx(0, 0))).toEqual([]);
   });
   it('drawByAgreement = false запрещает предложение ничьей', () => {
@@ -135,7 +136,7 @@ describe('5D: настройки', () => {
 describe('5D: перескок, очки, клинч, ничья', () => {
   it('l-перескок — ход на ОБЕИХ досках, без заряда и без ветки', () => {
     const s = match(twoHeads(kingBoard, plainBoard));
-    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1 });
+    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1, capture: false });
     expect(s2.heads.size).toBe(2);
     expect(s2.heads.get(0)!.ply).toBe(6);
     expect(s2.heads.get(1)!.ply).toBe(6);
@@ -153,7 +154,7 @@ describe('5D: перескок, очки, клинч, ничья', () => {
     const s = match(twoHeads(kingBoard, put(empty(), idx(7, 7), 'b')));
     expect(isEliminated(s, 1, 'w')).toBe(true);
     expect(scores(s).b).toBe(2);
-    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1 });
+    const s2 = applySubMove(s, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1, capture: false });
     expect(isEliminated(s2, 1, 'w')).toBe(false);
     expect(scores(s2).b).toBe(0);
   });
@@ -180,7 +181,8 @@ describe('5D: перескок, очки, клинч, ничья', () => {
     const three = [node(kingsBoard, 'w', 5, null, 0),
                   node(plainBoard, 'w', 5, null, 1),
                   node(plainBoard, 'w', 5, null, 2)];
-    expect(hopTargets(match(three), 0, idx(0, 0))).toEqual([1, 2]);
+    expect(hopTargets(match(three), 0, idx(0, 0)))
+      .toEqual([{ timeline: 1, capture: false }, { timeline: 2, capture: false }]);
 
     const blocked = [node(kingsBoard, 'w', 5, null, 0),
                     node(put(plainBoard, idx(0, 0), 'b'), 'w', 5, null, 1),

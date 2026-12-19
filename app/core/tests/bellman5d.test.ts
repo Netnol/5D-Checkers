@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bellman5d } from '../src/optimizers/bellman5d';
+import { bellman5d, compareWithBest5d } from '../src/optimizers/bellman5d';
 import { playMatch5d, playTurn5d, bellman5dPolicy, random5dPolicy } from '../src/optimizers/match5d';
 import { evaluate5d, features5d, WIN_5D } from '../src/eval5d';
 import { startMatch, DEFAULT_CONFIG, present, scores, applySubMove } from '../src/state';
@@ -191,6 +191,13 @@ describe('5D-бот', () => {
     const jumps = playableSubMoves(s).filter(m => m.kind === 'timeJump');
     expect(jumps.length).toBeGreaterThan(0);
     expect(jumps[0].kind === 'timeJump' && jumps[0].toPly).toBe(0);
+  });
+
+  it('разбор подхода в 5D: лучший подход имеет нулевую потерю', () => {
+    const s = createMatch(captureScenario, { ...DEFAULT_CONFIG, timeCapture: 'A' });
+    const r = bellman5d.solve(s, { depth: 2 }, mulberry32(1));
+    const cmp = compareWithBest5d(s, r.move!, 2)!;
+    expect(cmp.loss).toBeLessThan(1e-9);
   });
 });
 
