@@ -333,4 +333,15 @@ describe('5D: режимы ветвления', () => {
     expect(() => startMatch({ ...DEFAULT_CONFIG, maxTimelines: 1 })).toThrow();
     expect(() => startMatch({ ...DEFAULT_CONFIG, maxTimelines: -3 })).toThrow();
   });
+
+  it('hopCapture: взятие при перескоке между ветками', () => {
+    const boards = [node(kingsBoard, 'w', 5, null, 0),
+                    node(put(plainBoard, idx(0, 0), 'b'), 'w', 5, null, 1)];
+    expect(hopTargets(match(boards, 'w', { hopCapture: false }), 0, idx(0, 0))).toEqual([]);
+    const on = match(boards, 'w', { hopCapture: true });
+    expect(hopTargets(on, 0, idx(0, 0))).toEqual([{ timeline: 1, capture: true }]);
+    const s2 = applySubMove(on, { kind: 'hop', timeline: 0, square: idx(0, 0), toTimeline: 1, capture: true });
+    expect(s2.heads.get(1)!.board.b & bit(idx(0, 0))).toBe(0);
+    expect(s2.heads.get(1)!.board.w & bit(idx(0, 0))).not.toBe(0);
+  });
 });
