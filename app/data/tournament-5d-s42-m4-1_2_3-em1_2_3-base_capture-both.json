@@ -1,0 +1,2366 @@
+{
+  "mode": "5d",
+  "seed": 42,
+  "matches": 4,
+  "depths": [
+    1,
+    2,
+    3
+  ],
+  "emDepths": [
+    1,
+    2,
+    3
+  ],
+  "tau": 1,
+  "maxPlies": 120,
+  "maxTurns": 200,
+  "configs": {
+    "base": {
+      "branching": {
+        "mode": "charges",
+        "limit": 2
+      },
+      "timeCapture": "B",
+      "lHop": true,
+      "rescue": true,
+      "drawByAgreement": true,
+      "drawByQuietPlies": true,
+      "maxTimelines": 12,
+      "rescueWindow": true,
+      "hopCapture": false
+    },
+    "capture-both": {
+      "branching": {
+        "mode": "charges",
+        "limit": 2
+      },
+      "timeCapture": "A",
+      "lHop": true,
+      "rescue": true,
+      "drawByAgreement": true,
+      "drawByQuietPlies": true,
+      "maxTimelines": 12,
+      "rescueWindow": true,
+      "hopCapture": true
+    }
+  },
+  "perConfig": {
+    "base": {
+      "random": {
+        "mm1": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1065,
+          "boards": 30,
+          "kings": 30,
+          "jumpsTaken": 22,
+          "jumpChances": 43,
+          "front": 446,
+          "ms": 81
+        },
+        "mm2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 877,
+          "boards": 29,
+          "kings": 35,
+          "jumpsTaken": 21,
+          "jumpChances": 35,
+          "front": 376,
+          "ms": 449
+        },
+        "mm3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 506,
+          "boards": 18,
+          "kings": 23,
+          "jumpsTaken": 10,
+          "jumpChances": 14,
+          "front": 355,
+          "ms": 630
+        },
+        "em-u1": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1065,
+          "boards": 30,
+          "kings": 30,
+          "jumpsTaken": 22,
+          "jumpChances": 43,
+          "front": 446,
+          "ms": 45
+        },
+        "em-s1-t1": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1065,
+          "boards": 30,
+          "kings": 30,
+          "jumpsTaken": 22,
+          "jumpChances": 43,
+          "front": 446,
+          "ms": 46
+        },
+        "em-u2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 854,
+          "boards": 29,
+          "kings": 31,
+          "jumpsTaken": 21,
+          "jumpChances": 35,
+          "front": 371,
+          "ms": 316
+        },
+        "em-s2-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 886,
+          "boards": 30,
+          "kings": 34,
+          "jumpsTaken": 22,
+          "jumpChances": 37,
+          "front": 375,
+          "ms": 366
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 392,
+          "boards": 16,
+          "kings": 21,
+          "jumpsTaken": 8,
+          "jumpChances": 10,
+          "front": 307,
+          "ms": 541
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 516,
+          "boards": 20,
+          "kings": 24,
+          "jumpsTaken": 12,
+          "jumpChances": 15,
+          "front": 321,
+          "ms": 847
+        }
+      },
+      "mm1": {
+        "mm2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 783,
+          "boards": 28,
+          "kings": 34,
+          "jumpsTaken": 20,
+          "jumpChances": 35,
+          "front": 360,
+          "ms": 359
+        },
+        "mm3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 489,
+          "boards": 18,
+          "kings": 23,
+          "jumpsTaken": 10,
+          "jumpChances": 14,
+          "front": 349,
+          "ms": 509
+        },
+        "em-u1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1092,
+          "boards": 32,
+          "kings": 32,
+          "jumpsTaken": 24,
+          "jumpChances": 28,
+          "front": 444,
+          "ms": 75
+        },
+        "em-s1-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1092,
+          "boards": 32,
+          "kings": 32,
+          "jumpsTaken": 24,
+          "jumpChances": 28,
+          "front": 444,
+          "ms": 74
+        },
+        "em-u2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 322
+        },
+        "em-s2-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 321
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 390,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 306,
+          "ms": 413
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 516,
+          "boards": 20,
+          "kings": 24,
+          "jumpsTaken": 12,
+          "jumpChances": 15,
+          "front": 321,
+          "ms": 845
+        }
+      },
+      "mm2": {
+        "mm3": {
+          "score": 1,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 618,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 18,
+          "front": 415,
+          "ms": 892
+        },
+        "em-u1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 783,
+          "boards": 28,
+          "kings": 34,
+          "jumpsTaken": 20,
+          "jumpChances": 35,
+          "front": 360,
+          "ms": 347
+        },
+        "em-s1-t1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 783,
+          "boards": 28,
+          "kings": 34,
+          "jumpsTaken": 20,
+          "jumpChances": 35,
+          "front": 360,
+          "ms": 356
+        },
+        "em-u2": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 798,
+          "boards": 22,
+          "kings": 25,
+          "jumpsTaken": 14,
+          "jumpChances": 34,
+          "front": 426,
+          "ms": 460
+        },
+        "em-s2-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 588,
+          "boards": 20,
+          "kings": 22,
+          "jumpsTaken": 12,
+          "jumpChances": 30,
+          "front": 391,
+          "ms": 308
+        },
+        "em-u3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 773,
+          "boards": 26,
+          "kings": 49,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 388,
+          "ms": 1978
+        },
+        "em-s3-t1": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1017,
+          "boards": 30,
+          "kings": 36,
+          "jumpsTaken": 22,
+          "jumpChances": 42,
+          "front": 427,
+          "ms": 4353
+        }
+      },
+      "mm3": {
+        "em-u1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 489,
+          "boards": 18,
+          "kings": 23,
+          "jumpsTaken": 10,
+          "jumpChances": 14,
+          "front": 349,
+          "ms": 563
+        },
+        "em-s1-t1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 489,
+          "boards": 18,
+          "kings": 23,
+          "jumpsTaken": 10,
+          "jumpChances": 14,
+          "front": 349,
+          "ms": 581
+        },
+        "em-u2": {
+          "score": 6,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 845,
+          "boards": 22,
+          "kings": 35,
+          "jumpsTaken": 14,
+          "jumpChances": 20,
+          "front": 420,
+          "ms": 2223
+        },
+        "em-s2-t1": {
+          "score": 6,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 703,
+          "boards": 20,
+          "kings": 32,
+          "jumpsTaken": 12,
+          "jumpChances": 21,
+          "front": 412,
+          "ms": 3140
+        },
+        "em-u3": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1051,
+          "boards": 30,
+          "kings": 43,
+          "jumpsTaken": 22,
+          "jumpChances": 35,
+          "front": 532,
+          "ms": 6822
+        },
+        "em-s3-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 756,
+          "boards": 22,
+          "kings": 26,
+          "jumpsTaken": 14,
+          "jumpChances": 33,
+          "front": 462,
+          "ms": 3610
+        }
+      },
+      "em-u1": {
+        "em-s1-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1092,
+          "boards": 32,
+          "kings": 32,
+          "jumpsTaken": 24,
+          "jumpChances": 28,
+          "front": 444,
+          "ms": 98
+        },
+        "em-u2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 353
+        },
+        "em-s2-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 350
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 390,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 306,
+          "ms": 496
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 516,
+          "boards": 20,
+          "kings": 24,
+          "jumpsTaken": 12,
+          "jumpChances": 15,
+          "front": 321,
+          "ms": 919
+        }
+      },
+      "em-s1-t1": {
+        "em-u2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 384
+        },
+        "em-s2-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 717,
+          "boards": 26,
+          "kings": 31,
+          "jumpsTaken": 18,
+          "jumpChances": 32,
+          "front": 349,
+          "ms": 376
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 390,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 306,
+          "ms": 491
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 516,
+          "boards": 20,
+          "kings": 24,
+          "jumpsTaken": 12,
+          "jumpChances": 15,
+          "front": 321,
+          "ms": 912
+        }
+      },
+      "em-u2": {
+        "em-s2-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 954,
+          "boards": 24,
+          "kings": 37,
+          "jumpsTaken": 16,
+          "jumpChances": 56,
+          "front": 462,
+          "ms": 900
+        },
+        "em-u3": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 829,
+          "boards": 27,
+          "kings": 34,
+          "jumpsTaken": 19,
+          "jumpChances": 29,
+          "front": 396,
+          "ms": 3414
+        },
+        "em-s3-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1205,
+          "boards": 30,
+          "kings": 47,
+          "jumpsTaken": 22,
+          "jumpChances": 51,
+          "front": 473,
+          "ms": 3082
+        }
+      },
+      "em-s2-t1": {
+        "em-u3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 857,
+          "boards": 26,
+          "kings": 34,
+          "jumpsTaken": 18,
+          "jumpChances": 31,
+          "front": 404,
+          "ms": 3341
+        },
+        "em-s3-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1372,
+          "boards": 32,
+          "kings": 46,
+          "jumpsTaken": 24,
+          "jumpChances": 54,
+          "front": 521,
+          "ms": 4674
+        }
+      },
+      "em-u3": {
+        "em-s3-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 846,
+          "boards": 23,
+          "kings": 31,
+          "jumpsTaken": 15,
+          "jumpChances": 19,
+          "front": 439,
+          "ms": 3686
+        }
+      },
+      "em-s3-t1": {}
+    },
+    "capture-both": {
+      "random": {
+        "mm1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 907,
+          "boards": 29,
+          "kings": 30,
+          "jumpsTaken": 21,
+          "jumpChances": 38,
+          "front": 400,
+          "ms": 57
+        },
+        "mm2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 793,
+          "boards": 30,
+          "kings": 34,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 331,
+          "ms": 325
+        },
+        "mm3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 536,
+          "boards": 18,
+          "kings": 20,
+          "jumpsTaken": 10,
+          "jumpChances": 13,
+          "front": 360,
+          "ms": 632
+        },
+        "em-u1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 907,
+          "boards": 29,
+          "kings": 30,
+          "jumpsTaken": 21,
+          "jumpChances": 38,
+          "front": 400,
+          "ms": 45
+        },
+        "em-s1-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 907,
+          "boards": 29,
+          "kings": 30,
+          "jumpsTaken": 21,
+          "jumpChances": 38,
+          "front": 400,
+          "ms": 78
+        },
+        "em-u2": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 793,
+          "boards": 30,
+          "kings": 34,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 332,
+          "ms": 268
+        },
+        "em-s2-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 793,
+          "boards": 30,
+          "kings": 34,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 332,
+          "ms": 295
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 405,
+          "boards": 16,
+          "kings": 21,
+          "jumpsTaken": 8,
+          "jumpChances": 10,
+          "front": 310,
+          "ms": 663
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 570,
+          "boards": 23,
+          "kings": 32,
+          "jumpsTaken": 15,
+          "jumpChances": 17,
+          "front": 324,
+          "ms": 2903
+        }
+      },
+      "mm1": {
+        "mm2": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 907,
+          "boards": 30,
+          "kings": 39,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 380,
+          "ms": 390
+        },
+        "mm3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 519,
+          "boards": 18,
+          "kings": 20,
+          "jumpsTaken": 10,
+          "jumpChances": 13,
+          "front": 354,
+          "ms": 535
+        },
+        "em-u1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 1168,
+          "boards": 32,
+          "kings": 38,
+          "jumpsTaken": 24,
+          "jumpChances": 30,
+          "front": 446,
+          "ms": 98
+        },
+        "em-s1-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 1168,
+          "boards": 32,
+          "kings": 38,
+          "jumpsTaken": 24,
+          "jumpChances": 30,
+          "front": 446,
+          "ms": 137
+        },
+        "em-u2": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 873,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 372,
+          "ms": 397
+        },
+        "em-s2-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 932,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 385,
+          "ms": 370
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 403,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 309,
+          "ms": 512
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 530,
+          "boards": 20,
+          "kings": 27,
+          "jumpsTaken": 12,
+          "jumpChances": 22,
+          "front": 328,
+          "ms": 942
+        }
+      },
+      "mm2": {
+        "mm3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 744,
+          "boards": 18,
+          "kings": 25,
+          "jumpsTaken": 10,
+          "jumpChances": 16,
+          "front": 437,
+          "ms": 1330
+        },
+        "em-u1": {
+          "score": 5,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 907,
+          "boards": 30,
+          "kings": 39,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 380,
+          "ms": 394
+        },
+        "em-s1-t1": {
+          "score": 5,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 907,
+          "boards": 30,
+          "kings": 39,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 380,
+          "ms": 387
+        },
+        "em-u2": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 998,
+          "boards": 26,
+          "kings": 28,
+          "jumpsTaken": 18,
+          "jumpChances": 38,
+          "front": 395,
+          "ms": 809
+        },
+        "em-s2-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 989,
+          "boards": 26,
+          "kings": 29,
+          "jumpsTaken": 18,
+          "jumpChances": 38,
+          "front": 393,
+          "ms": 784
+        },
+        "em-u3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1027,
+          "boards": 28,
+          "kings": 46,
+          "jumpsTaken": 20,
+          "jumpChances": 36,
+          "front": 420,
+          "ms": 2638
+        },
+        "em-s3-t1": {
+          "score": 1,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 947,
+          "boards": 27,
+          "kings": 33,
+          "jumpsTaken": 19,
+          "jumpChances": 36,
+          "front": 382,
+          "ms": 2069
+        }
+      },
+      "mm3": {
+        "em-u1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 519,
+          "boards": 18,
+          "kings": 20,
+          "jumpsTaken": 10,
+          "jumpChances": 13,
+          "front": 354,
+          "ms": 593
+        },
+        "em-s1-t1": {
+          "score": 8,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "asBlack": {
+            "win": 4,
+            "draw": 0,
+            "loss": 0
+          },
+          "plies": 519,
+          "boards": 18,
+          "kings": 20,
+          "jumpsTaken": 10,
+          "jumpChances": 13,
+          "front": 354,
+          "ms": 512
+        },
+        "em-u2": {
+          "score": 6,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 719,
+          "boards": 20,
+          "kings": 30,
+          "jumpsTaken": 12,
+          "jumpChances": 21,
+          "front": 398,
+          "ms": 1733
+        },
+        "em-s2-t1": {
+          "score": 5,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 681,
+          "boards": 20,
+          "kings": 30,
+          "jumpsTaken": 12,
+          "jumpChances": 19,
+          "front": 407,
+          "ms": 1674
+        },
+        "em-u3": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 762,
+          "boards": 26,
+          "kings": 33,
+          "jumpsTaken": 18,
+          "jumpChances": 24,
+          "front": 493,
+          "ms": 1654
+        },
+        "em-s3-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 1175,
+          "boards": 30,
+          "kings": 36,
+          "jumpsTaken": 22,
+          "jumpChances": 30,
+          "front": 506,
+          "ms": 4724
+        }
+      },
+      "em-u1": {
+        "em-s1-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 1168,
+          "boards": 32,
+          "kings": 38,
+          "jumpsTaken": 24,
+          "jumpChances": 30,
+          "front": 446,
+          "ms": 92
+        },
+        "em-u2": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 873,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 372,
+          "ms": 304
+        },
+        "em-s2-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 932,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 385,
+          "ms": 326
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 403,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 309,
+          "ms": 474
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 530,
+          "boards": 20,
+          "kings": 27,
+          "jumpsTaken": 12,
+          "jumpChances": 22,
+          "front": 328,
+          "ms": 838
+        }
+      },
+      "em-s1-t1": {
+        "em-u2": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 873,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 38,
+          "front": 372,
+          "ms": 294
+        },
+        "em-s2-t1": {
+          "score": 3,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "plies": 932,
+          "boards": 30,
+          "kings": 40,
+          "jumpsTaken": 22,
+          "jumpChances": 40,
+          "front": 385,
+          "ms": 360
+        },
+        "em-u3": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 403,
+          "boards": 16,
+          "kings": 20,
+          "jumpsTaken": 8,
+          "jumpChances": 9,
+          "front": 309,
+          "ms": 456
+        },
+        "em-s3-t1": {
+          "score": 0,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 530,
+          "boards": 20,
+          "kings": 27,
+          "jumpsTaken": 12,
+          "jumpChances": 22,
+          "front": 328,
+          "ms": 830
+        }
+      },
+      "em-u2": {
+        "em-s2-t1": {
+          "score": 4,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 3,
+            "draw": 0,
+            "loss": 1
+          },
+          "plies": 1026,
+          "boards": 32,
+          "kings": 42,
+          "jumpsTaken": 24,
+          "jumpChances": 38,
+          "front": 348,
+          "ms": 845
+        },
+        "em-u3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 2,
+            "draw": 0,
+            "loss": 2
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 822,
+          "boards": 27,
+          "kings": 32,
+          "jumpsTaken": 19,
+          "jumpChances": 29,
+          "front": 379,
+          "ms": 2452
+        },
+        "em-s3-t1": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1000,
+          "boards": 28,
+          "kings": 42,
+          "jumpsTaken": 20,
+          "jumpChances": 33,
+          "front": 437,
+          "ms": 1950
+        }
+      },
+      "em-s2-t1": {
+        "em-u3": {
+          "score": 2,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "plies": 1131,
+          "boards": 29,
+          "kings": 40,
+          "jumpsTaken": 21,
+          "jumpChances": 36,
+          "front": 443,
+          "ms": 3655
+        },
+        "em-s3-t1": {
+          "score": 1,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 1,
+            "draw": 0,
+            "loss": 3
+          },
+          "asBlack": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "plies": 912,
+          "boards": 28,
+          "kings": 37,
+          "jumpsTaken": 20,
+          "jumpChances": 37,
+          "front": 431,
+          "ms": 1922
+        }
+      },
+      "em-u3": {
+        "em-s3-t1": {
+          "score": 1.5,
+          "games": 8,
+          "unfinished": 0,
+          "asWhite": {
+            "win": 0,
+            "draw": 0,
+            "loss": 4
+          },
+          "asBlack": {
+            "win": 1,
+            "draw": 1,
+            "loss": 2
+          },
+          "plies": 629,
+          "boards": 17,
+          "kings": 22,
+          "jumpsTaken": 9,
+          "jumpChances": 58,
+          "front": 418,
+          "ms": 1200
+        }
+      },
+      "em-s3-t1": {}
+    }
+  },
+  "overall": [
+    {
+      "engine": "random",
+      "avg": 0.10416666666666667
+    },
+    {
+      "engine": "mm1",
+      "avg": 0.24305555555555555
+    },
+    {
+      "engine": "mm2",
+      "avg": 0.5347222222222222
+    },
+    {
+      "engine": "mm3",
+      "avg": 0.7916666666666666
+    },
+    {
+      "engine": "em-u1",
+      "avg": 0.24305555555555555
+    },
+    {
+      "engine": "em-s1-t1",
+      "avg": 0.24305555555555555
+    },
+    {
+      "engine": "em-u2",
+      "avg": 0.625
+    },
+    {
+      "engine": "em-s2-t1",
+      "avg": 0.6041666666666666
+    },
+    {
+      "engine": "em-u3",
+      "avg": 0.7881944444444444
+    },
+    {
+      "engine": "em-s3-t1",
+      "avg": 0.8229166666666666
+    }
+  ],
+  "selfPlay": [
+    {
+      "engine": "random",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1242,
+        "boards": 28,
+        "kings": 34,
+        "jumpsTaken": 20,
+        "jumpChances": 38,
+        "front": 462,
+        "ms": 13
+      }
+    },
+    {
+      "engine": "mm1",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1092,
+        "boards": 32,
+        "kings": 32,
+        "jumpsTaken": 24,
+        "jumpChances": 28,
+        "front": 444,
+        "ms": 73
+      }
+    },
+    {
+      "engine": "mm2",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 1,
+          "draw": 0,
+          "loss": 3
+        },
+        "asBlack": {
+          "win": 3,
+          "draw": 0,
+          "loss": 1
+        },
+        "plies": 476,
+        "boards": 20,
+        "kings": 14,
+        "jumpsTaken": 12,
+        "jumpChances": 36,
+        "front": 354,
+        "ms": 295
+      }
+    },
+    {
+      "engine": "mm3",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 1,
+          "draw": 0,
+          "loss": 3
+        },
+        "asBlack": {
+          "win": 3,
+          "draw": 0,
+          "loss": 1
+        },
+        "plies": 802,
+        "boards": 24,
+        "kings": 28,
+        "jumpsTaken": 16,
+        "jumpChances": 24,
+        "front": 454,
+        "ms": 2030
+      }
+    },
+    {
+      "engine": "em-u1",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1092,
+        "boards": 32,
+        "kings": 32,
+        "jumpsTaken": 24,
+        "jumpChances": 28,
+        "front": 444,
+        "ms": 73
+      }
+    },
+    {
+      "engine": "em-s1-t1",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1092,
+        "boards": 32,
+        "kings": 32,
+        "jumpsTaken": 24,
+        "jumpChances": 28,
+        "front": 444,
+        "ms": 72
+      }
+    },
+    {
+      "engine": "em-u2",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 870,
+        "boards": 24,
+        "kings": 36,
+        "jumpsTaken": 16,
+        "jumpChances": 56,
+        "front": 442,
+        "ms": 526
+      }
+    },
+    {
+      "engine": "em-s2-t1",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1038,
+        "boards": 24,
+        "kings": 38,
+        "jumpsTaken": 16,
+        "jumpChances": 56,
+        "front": 482,
+        "ms": 751
+      }
+    },
+    {
+      "engine": "em-u3",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "asBlack": {
+          "win": 2,
+          "draw": 0,
+          "loss": 2
+        },
+        "plies": 1058,
+        "boards": 30,
+        "kings": 42,
+        "jumpsTaken": 22,
+        "jumpChances": 32,
+        "front": 432,
+        "ms": 4286
+      }
+    },
+    {
+      "engine": "em-s3-t1",
+      "stats": {
+        "score": 4,
+        "games": 8,
+        "unfinished": 0,
+        "asWhite": {
+          "win": 0,
+          "draw": 0,
+          "loss": 4
+        },
+        "asBlack": {
+          "win": 4,
+          "draw": 0,
+          "loss": 0
+        },
+        "plies": 600,
+        "boards": 16,
+        "kings": 16,
+        "jumpsTaken": 8,
+        "jumpChances": 30,
+        "front": 380,
+        "ms": 2989
+      }
+    }
+  ]
+}

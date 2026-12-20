@@ -36,6 +36,21 @@ Node.js ≥ 22.12, npm. Из папки `app`: `npm install` (workspaces: core, 
 («Подход 3: Недопустимый прыжок во времени»), координаты вне доски, светлая клетка,
 две фигуры на клетке, >12 фигур, простая на последнем ряду, нет легальных ходов.
 
+**Конверт сохранения (localStorage):** ключ `checkers5d:save:{kind}:{id}`,
+где `kind` = `classic` или `5d`, `id` — короткий случайный идентификатор.
+
+    { kind: 'classic' | '5d', id: string, createdAt: ISO-строка,
+      moves: number,            // число полуходов (классика) или подходов (5D)
+      result: 'ongoing' | 'w' | 'b' | 'draw',
+      label: string,            // готовая подпись для меню
+      record: GameRecord | Match5DRecord }
+
+Список для меню читает только конверты (`listSaves`), партии не реплеит.
+`loadSave` возвращает готовое к игре состояние: `LoadedSave` с полем `position`
+(классика) или `state` (5D). Битые записи пропускаются, посторонние ключи
+игнорируются. Хранилище подставляется снаружи: в браузере это `localStorage`,
+в тестах — реализация на `Map`.
+
 ## Модули
 
 ### Ядро правил и состояния (`app/core/src/`)
@@ -49,6 +64,7 @@ Node.js ≥ 22.12, npm. Из папки `app`: `npm install` (workspaces: core, 
 | `state.ts` | **5D**: DAG таймлайнов, present, заряды, прыжки, перескоки, динамические очки, порог победы | `MatchState`, `BoardNode`, `SubMove`, `Config5D`, `startMatch`, `legalSubMoves`, `applySubMove`, `present`, `scores`, `isEliminated`, `pendingBoards`, `playableSubMoves`, `timelineHistory`, `activeTimelines`, `isActive`, `offerDraw/acceptDraw`, `validateConfig` |
 | `notation.ts` | запись/реплей/отмотка классической партии | `GameRecord`, `newRecord`, `appendPly`, `positionAt`, `positions`, `truncate`, `toJSON/fromJSON`, `moveToString`, `recordToString`, `validateRecord` |
 | `notation5d.ts` | то же для 5D-матча | `Match5DRecord`, `newMatchRecord`, `appendSubMove`, `stateAt`, `statesOf`, `truncateMatch`, `matchToJSON/matchFromJSON`, `subMoveToString` |
+| `saves.ts` | сохранения партий без привязки к браузеру: хранилище подставляется снаружи | `KVStorage`, `saveClassic`, `saveMatch`, `listSaves`, `loadSave`, `deleteSave`, `newSaveId`, `SaveSummary`, `LoadedSave` |
 | `rng.ts` | seed-PRNG для воспроизводимости | `RNG`, `mulberry32` |
 | `types.ts` | единый интерфейс методов | `Optimizer<P, R>` |
 | `index.ts` | публичный API пакета `@checkers5d/core` | реэкспорт всего перечисленного |
@@ -71,8 +87,11 @@ Node.js ≥ 22.12, npm. Из папки `app`: `npm install` (workspaces: core, 
 | `random.ts` | baseline: равномерный случайный ход | `randomBot` |
 | `random5d.ts` | baseline для 5D | `random5d` |
 | `sa.ts` | **имитация отжига**: подбор весов оценки под максимум винрейта | `sa`, `winRate`, `TuningProblem`, `TuningResult`, `WEIGHT_KEYS`, `WEIGHT_RANGES` |
-| `match.ts` | прогон партии бот-против-бота (fitness для SA и режим «Настройщик») | `Policy`, `bellmanPolicy`, `randomPolicy`, `playMatch` |
-| `match5d.ts` | прогон 5D-хода и 5D-матча | `Policy5D`, `bellman5dPolicy`, `random5dPolicy`, `playTurn5d`, `playMatch5d` |
+| `expectimax.ts` | ожидание по модели соперника (классика): uniform / softmax | `expectimax`, `ExpectimaxResult`, `OpponentModel` |
+| `expectimax5d.ts` | то же для 5D; потолок глубины 3, отсечения неприменимы | `expectimax5d` |
+| `sa5d.ts` | имитация отжига для весов 5D-оценки | `sa5d`, `winRate5d`, `WEIGHT5D_KEYS`, `WEIGHT5D_RANGES`, `Tuning5DProblem`, `Tuning5DResult` |
+| `match.ts` | прогон партии бот-против-бота (fitness для SA и режим «Настройщик») | `Policy`, `bellmanPolicy`, `expectimaxPolicy`, `randomPolicy`, `playMatch` |
+| `match5d.ts` | прогон 5D-хода и 5D-матча | `Policy5D`, `bellman5dPolicy`, `expectimax5dPolicy`, `random5dPolicy`, `playTurn5d`, `playMatch5d` |
 
 Лестница сложности одним движком: `randomBot` → `bellman` depth 1 (greedy) → depth 2 → depth 3.
 
@@ -80,7 +99,11 @@ Node.js ≥ 22.12, npm. Из папки `app`: `npm install` (workspaces: core, 
 
 | Файл | Назначение |
 |---|---|
-| `tune.ts` | прогон SA, разбивка по эталонам, holdout-проверка, журнал в `app/data/` |
+| `tune.ts` | прогон SA для классики, разбивка по эталонам, holdout, журнал в `app/data/` |
+| `tune5d.ts` | прогон SA для 5D-весов; эталон зеркальный, ослабленный или более глубокий |
+| `compare.ts` | сравнение минимакса и expectimax при разных tau (классика) |
+| `compare5d.ts` | сравнение глубин 5D с диагностикой прыжков и сценариями |
+| `tournament.ts` | круговой турнир по конфигурациям, статистика по цветам, самоигра-контроль |
 
 ### Веб-интерфейс (`app/web/src/`, Feature-Sliced Design)
 

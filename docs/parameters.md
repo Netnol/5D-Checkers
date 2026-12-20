@@ -29,16 +29,18 @@
 
 ## Веса оценки 5D (Eval5DWeights)
 
-| Вес | Дефолт | Признак |
-|---|---|---|
-| score | 4 | разность динамических очков матча |
-| threshold | 12 | близость к порогу победы, учитывает разбавление знаменателя |
-| men | 1 | сумма материала по всем головам |
-| kings | 3 | сумма дамок по всем головам |
-| charges | 0.5 | разность остатка зарядов (0 в режиме imbalance) |
+| Вес | Дефолт | Диапазон для настройки | Признак |
+|---|---|---|---|
+| score | 4 | [0, 12] | разность динамических очков матча |
+| threshold | 12 | [0, 30] | близость к порогу победы, учитывает разбавление знаменателя |
+| men | 1 | [0.2, 3] | сумма материала по всем головам |
+| kings | 3 | [0.5, 8] | сумма дамок по всем головам |
+| charges | 0.5 | [0, 2] | разность остатка зарядов (0 в режиме imbalance) |
 
-Терминал WIN_5D = 10000. Шкала: 50 + 50·tanh(V/8). Tau для признака порога = 2.
-Веса 5D подобраны вручную, настройка не проводилась.
+Терминал WIN_5D = 10000. Шкала: 50 + 50·tanh(V/8). Tau признака порога = 2.
+Диапазоны заданы в `WEIGHT5D_RANGES` (`core/src/optimizers/sa5d.ts`).
+Веса 5D остаются ручными: настройка на зеркальном бенчмарке прироста не дала
+(см. `docs/05_example.md`, раздел «Настройка весов 5D»).
 
 ## Параметры поиска
 
@@ -46,10 +48,14 @@
 |---|---|---|---|
 | depth | bellman | 2 (1..6) | глубина минимакса |
 | depth | bellman5d | 2 (1..5) | глубина по подходам |
-| depth | expectimax | 2 (1..4) | глубина ожидания |
+| depth | expectimax | 2 (1..4) | глубина ожидания, классика |
+| depth | expectimax5d | 2 (1..3) | глубина ожидания, 5D; отсечений нет, потолок ниже |
 | weights | все движки | DEFAULT_WEIGHTS / DEFAULT_5D_WEIGHTS | вектор весов оценки |
-| model | expectimax | softmax | uniform или softmax — модель соперника |
-| tau | expectimax | 1 | температура модели: 0 -> минимакс, infinity -> равномерная |
+| model | expectimax, expectimax5d | softmax | uniform или softmax — модель соперника |
+| tau | expectimax, expectimax5d | 1 | температура модели: 0 -> минимакс, infinity -> равномерная |
+| T0 / Tmin / steps | sa, sa5d | 1 / 0.02 / 60 и 40 | температурный график и число итераций |
+| start | sa, sa5d | DEFAULT_* | стартовые веса настройки |
+| onStep | sa, sa5d | — | колбэк прогресса для графика в интерфейсе |
 
 ## Поля результата поиска
 
@@ -67,10 +73,13 @@
 | Скрипт | Параметры |
 |---|---|
 | tune | --seed, --steps, --matches, --depth, --oppdepth, --opponent=random\|bellman\|both, --maxplies |
+| tune5d | --seed, --steps, --matches, --depth, --oppdepth, --opponent=random\|mirror\|both, --oppweights=default\|material, --maxturns, --branching, --limit, --timecapture, --hopcapture |
 | compare | --seed, --matches, --depth, --tau, --maxplies |
 | compare5d | --seed, --matches, --maxturns, --depths, --oppdepth, --scenario=kings\|capture, --branching, --limit, --timecapture, --maxtimelines |
-| tournament | --mode=classic\|5d, --depths, --matches, --seed, --maxplies, --maxturns, --configs |
+| tournament | --mode=classic\|5d, --depths, --emdepths, --tau, --matches, --seed, --maxplies, --maxturns, --configs |
 
+Глубины в tournament можно задавать произвольные, но движки обрезают их своим
+потолком (см. таблицу выше); при превышении выводится предупреждение.
 Пресеты конфигураций турнира: base, capture-past, capture-hop, capture-both, no-hop, no-rescue, no-window, imbalance.
 
 ## Обозначения статистики

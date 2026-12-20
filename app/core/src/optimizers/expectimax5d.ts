@@ -43,7 +43,7 @@ export const expectimax5d: Optimizer<MatchState, Search5DResult> = {
   name: 'expectimax5d',
   solve(s, params, rng): Search5DResult {
     const t0 = performance.now();
-    const depth = Math.max(1, Math.min(3, Number(params.depth ?? 2)));
+    const depth = Math.max(1, Math.min(20, Number(params.depth ?? 2)));
     const w = (params.weights as Eval5DWeights) ?? DEFAULT_5D_WEIGHTS;
     const model = (params.model as OpponentModel) ?? 'softmax';
     const tau = Math.max(0.01, Number(params.tau ?? 1));

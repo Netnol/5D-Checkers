@@ -56,7 +56,7 @@ export const bellman: Optimizer<Position, SearchResult> = {
   name: 'bellman',
   solve(position, params, rng): SearchResult {
     const t0 = performance.now();
-    const depth = Math.max(1, Math.min(6, Number(params.depth ?? 2)));
+    const depth = Math.max(1, Math.min(20, Number(params.depth ?? 2)));
     const w = (params.weights as EvalWeights) ?? DEFAULT_WEIGHTS;
     const counter = { nodes: 0 };
     const moves = legalMoves(position);

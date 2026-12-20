@@ -45,6 +45,23 @@
 | `bar5dPercent(v)` | шкала 0..100 |
 | `newMatchRecord / appendSubMove / stateAt / matchToJSON / matchFromJSON` | запись и реплей |
 
+## Сохранения
+
+Ядро не знает про `localStorage`: хранилище передаётся снаружи.
+
+    saveMatch(localStorage, record, s.result);   // автосейв после подхода
+    saveClassic(localStorage, record, status);   // то же для классики
+    listSaves(localStorage);                     // меню: label, finished, createdAt
+    deleteSave(localStorage, id);
+
+    const loaded = loadSave(localStorage, id);
+    if (loaded?.kind === '5d')      position = loaded.state;
+    if (loaded?.kind === 'classic') position = loaded.position;
+
+`loadSave` сам реплеит запись и отдаёт готовое состояние — вызывать `stateAt`
+или `positionAt` дополнительно не нужно. Ключ и формат конверта описаны
+в `app/README.md`, раздел «Формат данных».
+
 ## Сценарий взаимодействия
 
 1. Клик по своей фигуре на голове таймлайна l, где `heads.get(l).turn === s.turn`.

@@ -54,7 +54,7 @@ export const expectimax: Optimizer<Position, ExpectimaxResult> = {
   name: 'expectimax',
   solve(position, params, rng): ExpectimaxResult {
     const t0 = performance.now();
-    const depth = Math.max(1, Math.min(4, Number(params.depth ?? 2)));
+    const depth = Math.max(1, Math.min(20, Number(params.depth ?? 2)));
     const w = (params.weights as EvalWeights) ?? DEFAULT_WEIGHTS;
     const model = (params.model as OpponentModel) ?? 'softmax';
     const tau = Math.max(0.01, Number(params.tau ?? 1));
