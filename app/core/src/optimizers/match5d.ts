@@ -4,6 +4,8 @@ import type { RNG } from '../rng';
 import type { Eval5DWeights } from '../eval5d';
 import { bellman5d } from './bellman5d';
 import { random5d } from './random5d';
+import { expectimax5d } from './expectimax5d';
+import type { OpponentModel } from './expectimax';
 
 export type Policy5D = (s: MatchState, rng: RNG) => SubMove | null;
 
@@ -11,6 +13,10 @@ export const bellman5dPolicy = (depth: number, weights?: Eval5DWeights): Policy5
   (s, rng) => bellman5d.solve(s, { depth, weights }, rng).move;
 
 export const random5dPolicy: Policy5D = (s, rng) => random5d.solve(s, {}, rng).move;
+
+export const expectimax5dPolicy = (depth: number, weights?: Eval5DWeights,
+                                   model?: OpponentModel, tau?: number): Policy5D =>
+  (s, rng) => expectimax5d.solve(s, { depth, weights, model, tau }, rng).move;
 
 // Ход = серия подходов, пока очередь не передана
 export function playTurn5d(s: MatchState, policy: Policy5D, rng: RNG, maxSubMoves = 200): MatchState {

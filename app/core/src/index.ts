@@ -17,3 +17,6 @@ export * from './optimizers/random5d';
 export * from './optimizers/match5d';
 export * from './notation5d';
 export * from './optimizers/expectimax';
+export * from './optimizers/expectimax5d';
+export * from './optimizers/sa5d';
+export * from './saves';

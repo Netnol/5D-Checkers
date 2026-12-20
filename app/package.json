@@ -13,7 +13,8 @@
         "tune": "tsx cli/src/tune.ts",
         "compare": "tsx cli/src/compare.ts",
         "compare5d": "tsx cli/src/compare5d.ts",
-        "tournament": "tsx cli/src/tournament.ts"
+        "tournament": "tsx cli/src/tournament.ts",
+        "tune5d": "tsx cli/src/tune5d.ts"
     },
     "engines": {
         "node": ">=22.12.0"

@@ -1,0 +1,313 @@
+{
+  "seed": 42,
+  "params": {
+    "steps": 20,
+    "matches": 4,
+    "depth": 2,
+    "maxTurns": 200,
+    "oppMode": "mirror"
+  },
+  "config": {
+    "branching": {
+      "mode": "charges",
+      "limit": 2
+    },
+    "timeCapture": "B",
+    "lHop": true,
+    "rescue": true,
+    "drawByAgreement": true,
+    "drawByQuietPlies": true,
+    "maxTimelines": 12,
+    "rescueWindow": true,
+    "hopCapture": false
+  },
+  "opponents": [
+    "bellman5d-2"
+  ],
+  "baselineFitness": 0.5,
+  "baselineUnfinished": 0,
+  "baselineWeights": {
+    "score": 4,
+    "threshold": 12,
+    "men": 1,
+    "kings": 3,
+    "charges": 0.5
+  },
+  "holdout": {
+    "baseline": 0.5,
+    "best": 0.5
+  },
+  "bestWeights": {
+    "score": 4,
+    "threshold": 12,
+    "men": 1,
+    "kings": 3,
+    "charges": 0.5
+  },
+  "bestFitness": 0.5,
+  "iterations": 20,
+  "timeMs": 6514.973199999999,
+  "unfinishedShare": 0,
+  "trace": [
+    {
+      "iter": 0,
+      "T": 1,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4,
+        "threshold": 12,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.5
+      }
+    },
+    {
+      "iter": 1,
+      "T": 0.8139177619294621,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4,
+        "threshold": 12,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.6105196409052592
+      }
+    },
+    {
+      "iter": 2,
+      "T": 0.6624621231842646,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.084559449390826,
+        "threshold": 12,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.6105196409052592
+      }
+    },
+    {
+      "iter": 3,
+      "T": 0.5391896886651762,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.084559449390826,
+        "threshold": 12.80713237341179,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.6105196409052592
+      }
+    },
+    {
+      "iter": 4,
+      "T": 0.4388560646538037,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.084559449390826,
+        "threshold": 12.80713237341179,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 5,
+      "T": 0.35719274595219525,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.084559449390826,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.844871676992625,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 6,
+      "T": 0.29072552036284965,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.084559449390826,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.6765429206798235,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 7,
+      "T": 0.23662666486950884,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.085388007399195,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.6765429206798235,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 8,
+      "T": 0.1925946454834235,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.085388007399195,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.740457898826896,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 9,
+      "T": 0.15675620281146624,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.063403456894949,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.740457898826896,
+        "charges": 0.6008005782999875
+      }
+    },
+    {
+      "iter": 10,
+      "T": 0.12758665776086944,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.063403456894949,
+        "threshold": 14.444756099619333,
+        "men": 1,
+        "kings": 2.740457898826896,
+        "charges": 0.5469456902556897
+      }
+    },
+    {
+      "iter": 11,
+      "T": 0.10384504693678709,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.063403456894949,
+        "threshold": 14.444756099619333,
+        "men": 0.92129837654531,
+        "kings": 2.740457898826896,
+        "charges": 0.5469456902556897
+      }
+    },
+    {
+      "iter": 12,
+      "T": 0.08452132819024968,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.063403456894949,
+        "threshold": 13.655962605998281,
+        "men": 0.92129837654531,
+        "kings": 2.740457898826896,
+        "charges": 0.5469456902556897
+      }
+    },
+    {
+      "iter": 13,
+      "T": 0.06879341027591357,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.92129837654531,
+        "kings": 2.740457898826896,
+        "charges": 0.5469456902556897
+      }
+    },
+    {
+      "iter": 14,
+      "T": 0.05599217852726683,
+      "fitness": 0.375,
+      "accepted": false,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.8418551429118961,
+        "kings": 2.740457898826896,
+        "charges": 0.5469456902556897
+      }
+    },
+    {
+      "iter": 15,
+      "T": 0.045573028632467906,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.92129837654531,
+        "kings": 2.740457898826896,
+        "charges": 0.5454744803384722
+      }
+    },
+    {
+      "iter": 16,
+      "T": 0.03709269746888557,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.92129837654531,
+        "kings": 2.740457898826896,
+        "charges": 0.5238098898195507
+      }
+    },
+    {
+      "iter": 17,
+      "T": 0.030190405307801964,
+      "fitness": 0.375,
+      "accepted": false,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.8435881644301116,
+        "kings": 2.740457898826896,
+        "charges": 0.5238098898195507
+      }
+    },
+    {
+      "iter": 18,
+      "T": 0.024572507119869528,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.655962605998281,
+        "men": 0.9375489346943795,
+        "kings": 2.740457898826896,
+        "charges": 0.5238098898195507
+      }
+    },
+    {
+      "iter": 19,
+      "T": 0.01999999999999998,
+      "fitness": 0.5,
+      "accepted": true,
+      "weights": {
+        "score": 4.26755750797157,
+        "threshold": 13.918212534292032,
+        "men": 0.9375489346943795,
+        "kings": 2.740457898826896,
+        "charges": 0.5238098898195507
+      }
+    }
+  ]
+}
