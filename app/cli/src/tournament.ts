@@ -163,6 +163,56 @@ const overall = engines.map(e => {
   return { engine: e.name, avg };
 });
 
+// --- Общая статистика по всем партиям турнира (без самоигры) ---
+const totals = { games: 0, whiteWins: 0, blackWins: 0, draws: 0, unfinished: 0,
+                 plies: 0, jumpsTaken: 0, jumpChances: 0, ms: 0 };
+const perEngine = engines.map(e => ({
+  engine: e.name, games: 0, winWhite: 0, winBlack: 0, draw: 0,
+  lossWhite: 0, lossBlack: 0, unfinished: 0,
+}));
+const byName = new Map(perEngine.map(t => [t.engine, t]));
+
+for (const cname of configNames) {
+  for (let i = 0; i < engines.length; i++) for (let j = i + 1; j < engines.length; j++) {
+    const A = engines[i].name, B = engines[j].name;
+    const st = perConfig[cname][A]?.[B];
+    if (!st) continue;
+    totals.games += st.games;
+    totals.whiteWins += st.asWhite.win + st.asBlack.loss;
+    totals.blackWins += st.asBlack.win + st.asWhite.loss;
+    totals.draws += st.asWhite.draw + st.asBlack.draw;
+    totals.unfinished += st.unfinished;
+    totals.plies += st.plies;
+    totals.jumpsTaken += st.jumpsTaken;
+    totals.jumpChances += st.jumpChances;
+    totals.ms += st.ms;
+
+    const a = byName.get(A)!, b = byName.get(B)!;
+    a.games += st.games; b.games += st.games;
+    a.winWhite += st.asWhite.win;  a.winBlack += st.asBlack.win;
+    a.lossWhite += st.asWhite.loss; a.lossBlack += st.asBlack.loss;
+    a.draw += st.asWhite.draw + st.asBlack.draw; a.unfinished += st.unfinished;
+    // B выигрывает белыми, когда A проиграл чёрными, и наоборот
+    b.winWhite += st.asBlack.loss;  b.winBlack += st.asWhite.loss;
+    b.lossWhite += st.asBlack.win;  b.lossBlack += st.asWhite.win;
+    b.draw += st.asWhite.draw + st.asBlack.draw; b.unfinished += st.unfinished;
+  }
+}
+
+console.log('\n=== Общая статистика турнира (без самоигры) ===');
+console.log(`  партий: ${totals.games}, побед белыми: ${totals.whiteWins}, побед чёрными: ${totals.blackWins},` +
+            ` ничьих: ${totals.draws}, недоигранных: ${totals.unfinished}`);
+console.log(`  полуходов: ${totals.plies}, прыжков: ${totals.jumpsTaken}/${totals.jumpChances}, время: ${totals.ms} мс`);
+const share = (x: number) => totals.games ? (100 * x / totals.games).toFixed(1) + '%' : '—';
+console.log(`  доли: белые ${share(totals.whiteWins)}, чёрные ${share(totals.blackWins)},` +
+            ` ничьи ${share(totals.draws)}, недоигранные ${share(totals.unfinished)}`);
+
+console.log('\n=== По движкам (все конфигурации и соперники) ===');
+for (const t of perEngine) {
+  console.log(`  ${t.engine}: партий ${t.games}, побед белыми ${t.winWhite}, чёрными ${t.winBlack},` +
+              ` ничьих ${t.draw}, поражений белыми ${t.lossWhite}, чёрными ${t.lossBlack}, недоигранных ${t.unfinished}`);
+}
+
 // Самоигра: проверка корректности, в сводку НЕ входит.
 console.log('\n=== Самоигра (контроль, не входит в сводку) ===');
 const selfConfig: Config5D = { ...DEFAULT_CONFIG, ...(PRESETS[configNames[0]] ?? {}) };
@@ -184,6 +234,6 @@ const file = `data/tournament-${mode}-s${seed}-m${matches}-${depths.join('_')}-e
 writeFileSync(file, JSON.stringify({
   mode, seed, matches, depths, emDepths, tau, maxPlies, maxTurns,
   configs: Object.fromEntries(configNames.map(n => [n, { ...DEFAULT_CONFIG, ...(PRESETS[n] ?? {}) }])),
-  perConfig, overall, selfPlay,
+  perConfig, overall, selfPlay, totals, perEngine,
 }, null, 2));
 console.log('журнал:', file);

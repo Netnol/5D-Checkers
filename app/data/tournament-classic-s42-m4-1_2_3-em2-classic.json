@@ -74,7 +74,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 20
+          "ms": 21
         },
         "mm3": {
           "score": 0,
@@ -118,7 +118,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 22
+          "ms": 21
         },
         "em-s2-t1": {
           "score": 0,
@@ -186,7 +186,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 65
+          "ms": 64
         },
         "em-u2": {
           "score": 0,
@@ -208,7 +208,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 24
+          "ms": 21
         },
         "em-s2-t1": {
           "score": 0,
@@ -230,7 +230,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 22
+          "ms": 23
         }
       },
       "mm2": {
@@ -254,7 +254,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 133
+          "ms": 128
         },
         "em-u2": {
           "score": 2,
@@ -298,7 +298,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 87
+          "ms": 88
         }
       },
       "mm3": {
@@ -322,7 +322,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 161
+          "ms": 165
         },
         "em-s2-t1": {
           "score": 6.5,
@@ -344,7 +344,7 @@
           "jumpsTaken": 0,
           "jumpChances": 0,
           "front": 0,
-          "ms": 218
+          "ms": 221
         }
       },
       "em-u2": {
@@ -423,7 +423,7 @@
         "jumpsTaken": 0,
         "jumpChances": 0,
         "front": 0,
-        "ms": 1
+        "ms": 3
       }
     },
     {
@@ -473,7 +473,7 @@
         "jumpsTaken": 0,
         "jumpChances": 0,
         "front": 0,
-        "ms": 98
+        "ms": 94
       }
     },
     {
@@ -498,7 +498,7 @@
         "jumpsTaken": 0,
         "jumpChances": 0,
         "front": 0,
-        "ms": 198
+        "ms": 181
       }
     },
     {
@@ -523,7 +523,7 @@
         "jumpsTaken": 0,
         "jumpChances": 0,
         "front": 0,
-        "ms": 114
+        "ms": 115
       }
     },
     {
@@ -548,8 +548,81 @@
         "jumpsTaken": 0,
         "jumpChances": 0,
         "front": 0,
-        "ms": 100
+        "ms": 103
       }
+    }
+  ],
+  "totals": {
+    "games": 120,
+    "whiteWins": 54,
+    "blackWins": 56,
+    "draws": 10,
+    "unfinished": 0,
+    "plies": 6343,
+    "jumpsTaken": 0,
+    "jumpChances": 0,
+    "ms": 1062
+  },
+  "perEngine": [
+    {
+      "engine": "random",
+      "games": 40,
+      "winWhite": 2,
+      "winBlack": 3,
+      "draw": 0,
+      "lossWhite": 18,
+      "lossBlack": 17,
+      "unfinished": 0
+    },
+    {
+      "engine": "mm1",
+      "games": 40,
+      "winWhite": 1,
+      "winBlack": 2,
+      "draw": 0,
+      "lossWhite": 19,
+      "lossBlack": 18,
+      "unfinished": 0
+    },
+    {
+      "engine": "mm2",
+      "games": 40,
+      "winWhite": 11,
+      "winBlack": 9,
+      "draw": 5,
+      "lossWhite": 9,
+      "lossBlack": 6,
+      "unfinished": 0
+    },
+    {
+      "engine": "mm3",
+      "games": 40,
+      "winWhite": 15,
+      "winBlack": 17,
+      "draw": 3,
+      "lossWhite": 2,
+      "lossBlack": 3,
+      "unfinished": 0
+    },
+    {
+      "engine": "em-u2",
+      "games": 40,
+      "winWhite": 12,
+      "winBlack": 13,
+      "draw": 6,
+      "lossWhite": 4,
+      "lossBlack": 5,
+      "unfinished": 0
+    },
+    {
+      "engine": "em-s2-t1",
+      "games": 40,
+      "winWhite": 13,
+      "winBlack": 12,
+      "draw": 6,
+      "lossWhite": 4,
+      "lossBlack": 5,
+      "unfinished": 0
     }
   ]
 }

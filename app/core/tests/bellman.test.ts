@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { bellman, compareWithBest } from '../src/optimizers/bellman';
+import { bellman, bellmanAnytime, compareWithBest } from '../src/optimizers/bellman';
 import { WIN_SCORE } from '../src/eval';
 import { mulberry32 } from '../src/rng';
 import { empty, put, idx } from '../src/board';
-import { emptyCaptured } from '../src/game';
+import { emptyCaptured, start } from '../src/game';
 import type { Position } from '../src/game';
 
 const pos = (board: Position['board'], turn: 'w' | 'b'): Position =>
@@ -48,5 +48,38 @@ describe('BellmanSearch', () => {
     const bd = put(put(empty(), idx(0, 0), 'w', true), idx(3, 3), 'b');
     const r = bellman.solve(pos(bd, 'w'), { depth: 2 }, mulberry32(3));
     expect(r.rootScores.every(s => s.move.captured.length === 1)).toBe(true);
+  });
+});
+
+describe('bellmanAnytime', () => {
+  it('глубина 1 завершается при любом бюджете', () => {
+    const r = bellmanAnytime.solve(start(), { maxDepth: 6, timeMs: 0 }, mulberry32(1));
+    expect(r.move).not.toBeNull();
+    expect(r.completedDepth).toBeGreaterThanOrEqual(1);
+    expect(r.iterations!.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('режим по узлам детерминирован', () => {
+    const a = bellmanAnytime.solve(start(), { maxDepth: 6, maxNodes: 500 }, mulberry32(7));
+    const b = bellmanAnytime.solve(start(), { maxDepth: 6, maxNodes: 500 }, mulberry32(7));
+    expect(a.move!.path).toEqual(b.move!.path);
+    expect(a.completedDepth).toBe(b.completedDepth);
+    expect(a.nodes).toBe(b.nodes);
+  });
+
+  it('без бюджета совпадает с минимаксом по значению', () => {
+    const s = start();
+    const a = bellmanAnytime.solve(s, { maxDepth: 2 }, mulberry32(3));
+    const b = bellman.solve(s, { depth: 2 }, mulberry32(3));
+    expect(Math.abs(a.value - b.value)).toBeLessThan(1e-9);
+    expect(a.completedDepth).toBe(2);
+    expect(a.stoppedBy).toBe('depth');
+  });
+
+  it('журнал итераций возрастает по глубине', () => {
+    const r = bellmanAnytime.solve(start(), { maxDepth: 3 }, mulberry32(5));
+    const ds = r.iterations!.map(i => i.depth);
+    expect(ds).toEqual([...ds].sort((x, y) => x - y));
+    expect(new Set(ds).size).toBe(ds.length);
   });
 });

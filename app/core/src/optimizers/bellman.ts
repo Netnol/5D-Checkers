@@ -5,6 +5,9 @@ import type { BoardMove } from '../moves';
 import { evaluate, DEFAULT_WEIGHTS, WIN_SCORE } from '../eval';
 import type { EvalWeights } from '../eval';
 
+const ABORT = Symbol('abort');
+interface Budget { deadline?: number; nodeCap?: number }
+
 export interface SearchResult {
   move: BoardMove | null;
   value: number;            // относительно белых
@@ -12,25 +15,32 @@ export interface SearchResult {
   timeMs: number;
   depth: number;
   rootScores: { move: BoardMove; value: number }[]; // для разбора ходов и шкалы
+  completedDepth?: number;
+  stoppedBy?: 'depth' | 'time' | 'nodes' | 'win';
+  iterations?: { depth: number; value: number; nodes: number; timeMs: number }[];
 }
 
 const EPS = 1e-9;
 
 // Уравнение Беллмана: V(s) = max по ходам белых / min по ходам чёрных, лист = w·φ(s)
-function search(p: Position, depth: number, alpha: number, beta: number,
-                w: EvalWeights, counter: { nodes: number }): number {
-  counter.nodes++;
-  const moves = legalMoves(p);
-  if (moves.length === 0) return p.turn === 'w' ? -(WIN_SCORE + depth) : (WIN_SCORE + depth);
-  if (p.quietPlies >= DRAW_QUIET_PLIES) return 0;
-  const k = key(p.board, p.turn);
-  if (p.history.filter(h => h === k).length >= 3) return 0;
-  if (depth === 0) return evaluate(p, w);
+function search(s: Position, d: number, alpha: number, beta: number,
+                w: EvalWeights, c: { nodes: number }, budget?: Budget): number {
+  c.nodes++;
+  if (budget && (c.nodes & 127) === 0) {
+    if (budget.nodeCap !== undefined && c.nodes > budget.nodeCap) throw ABORT;
+    if (budget.deadline !== undefined && performance.now() > budget.deadline) throw ABORT;
+  }
+  const moves = legalMoves(s);
+  if (moves.length === 0) return s.turn === 'w' ? -(WIN_SCORE + d) : (WIN_SCORE + d);
+  if (s.quietPlies >= DRAW_QUIET_PLIES) return 0;
+  const k = key(s.board, s.turn);
+  if (s.history.filter(h => h === k).length >= 3) return 0;
+  if (d === 0) return evaluate(s, w);
 
-  if (p.turn === 'w') {
+  if (s.turn === 'w') {
     let best = -Infinity;
     for (const m of moves) {
-      best = Math.max(best, search(playUnsafe(p, m), depth - 1, alpha, beta, w, counter));
+      best = Math.max(best, search(playUnsafe(s, m), d - 1, alpha, beta, w, c, budget));
       alpha = Math.max(alpha, best);
       if (beta <= alpha) break;
     }
@@ -38,7 +48,7 @@ function search(p: Position, depth: number, alpha: number, beta: number,
   }
   let best = Infinity;
   for (const m of moves) {
-    best = Math.min(best, search(playUnsafe(p, m), depth - 1, alpha, beta, w, counter));
+    best = Math.min(best, search(playUnsafe(s, m), d - 1, alpha, beta, w, c, budget));
     beta = Math.min(beta, best);
     if (beta <= alpha) break;
   }
@@ -81,6 +91,67 @@ export const bellman: Optimizer<Position, SearchResult> = {
       depth,
       rootScores,
     };
+  },
+};
+
+// Итеративное углубление с бюджетом. Глубина 1 выполняется всегда (без проверок),
+// поэтому ответ есть при любом бюджете. Возвращается последняя ЗАВЕРШЁННАЯ глубина.
+// Порядок ходов берётся из предыдущей итерации — это усиливает отсечения.
+export const bellmanAnytime: Optimizer<Position, SearchResult> = {
+  name: 'bellman-anytime',
+  solve(position, params, rng): SearchResult {
+    const t0 = performance.now();
+    const maxDepth = Math.max(1, Math.min(8, Number(params.maxDepth ?? 6)));
+    const timeMs = params.timeMs as number | undefined;
+    const maxNodes = params.maxNodes as number | undefined;
+    const w = (params.weights as EvalWeights) ?? DEFAULT_WEIGHTS;
+    const sign = position.turn === 'w' ? 1 : -1;
+    const c = { nodes: 0 };
+    const iterations: NonNullable<SearchResult['iterations']> = [];
+
+    const moves = legalMoves(position);
+    if (moves.length === 0) {
+      const v = position.turn === 'w' ? -(WIN_SCORE + maxDepth) : (WIN_SCORE + maxDepth);
+      return { move: null, value: v, nodes: 1, timeMs: performance.now() - t0,
+               depth: 0, rootScores: [], completedDepth: 0, stoppedBy: 'depth', iterations };
+    }
+
+    let bestMove: BoardMove = moves[0];
+    let bestValue = 0;
+    let bestScores: { move: BoardMove; value: number }[] = [];
+    let completed = 0;
+    let stoppedBy: NonNullable<SearchResult['stoppedBy']> = 'depth';
+
+    for (let d = 1; d <= maxDepth; d++) {
+      const budget: Budget | undefined = d === 1 ? undefined : {
+        deadline: timeMs !== undefined ? t0 + timeMs : undefined,
+        nodeCap: maxNodes,
+      };
+      try {
+        const rs = moves.map(move => ({
+          move, value: search(playUnsafe(position, move), d - 1, -Infinity, Infinity, w, c, budget),
+        }));
+        let bv = -Infinity;
+        for (const x of rs) bv = Math.max(bv, sign * x.value);
+        const ties = rs.filter(x => Math.abs(sign * x.value - bv) < EPS);
+        const chosen = ties[Math.floor(rng() * ties.length)];
+        bestMove = chosen.move; bestValue = chosen.value; bestScores = rs; completed = d;
+        iterations.push({ depth: d, value: chosen.value, nodes: c.nodes, timeMs: performance.now() - t0 });
+        if (Math.abs(chosen.value) > WIN_SCORE) { stoppedBy = 'win'; break; }
+        // упорядочивание для следующей итерации: лучшие для нас первыми
+        rs.sort((a, b) => sign * (b.value - a.value));
+        moves.length = 0;
+        for (const x of rs) moves.push(x.move);
+      } catch (e) {
+        if (e !== ABORT) throw e;
+        stoppedBy = maxNodes !== undefined && c.nodes > maxNodes ? 'nodes' : 'time';
+        break;
+      }
+    }
+
+    return { move: bestMove, value: bestValue, nodes: c.nodes,
+             timeMs: performance.now() - t0, depth: completed,
+             rootScores: bestScores, completedDepth: completed, stoppedBy, iterations };
   },
 };
 
