@@ -2,7 +2,7 @@ import type { MatchState, Config5D, SubMove, MatchSetup } from '../state';
 import { startMatch, applySubMove, DEFAULT_CONFIG, createMatch } from '../state';
 import type { RNG } from '../rng';
 import type { Eval5DWeights } from '../eval5d';
-import { bellman5d } from './bellman5d';
+import { bellman5d, bellman5dAnytime } from './bellman5d';
 import { random5d } from './random5d';
 import { expectimax5d } from './expectimax5d';
 import type { OpponentModel } from './expectimax';
@@ -11,6 +11,10 @@ export type Policy5D = (s: MatchState, rng: RNG) => SubMove | null;
 
 export const bellman5dPolicy = (depth: number, weights?: Eval5DWeights): Policy5D =>
   (s, rng) => bellman5d.solve(s, { depth, weights }, rng).move;
+
+export const bellman5dAnytimePolicy = (maxDepth: number, timeMs?: number,
+                                       weights?: Eval5DWeights): Policy5D =>
+  (s, rng) => bellman5dAnytime.solve(s, { maxDepth, timeMs, weights }, rng).move;
 
 export const random5dPolicy: Policy5D = (s, rng) => random5d.solve(s, {}, rng).move;
 

@@ -6,20 +6,33 @@ import type { Eval5DWeights } from '../eval5d';
 
 export interface Search5DResult {
   move: SubMove | null;
-  value: number;          // относительно белых
-  nodes: number; timeMs: number; depth: number;
+  value: number;                 // относительно белых
+  nodes: number;
+  timeMs: number;
+  depth: number;
   rootScores: { move: SubMove; value: number }[];
+  completedDepth?: number;
+  stoppedBy?: 'depth' | 'time' | 'nodes' | 'win';
+  iterations?: { depth: number; value: number; nodes: number; timeMs: number }[];
 }
 
 const EPS = 1e-9;
+const ABORT = Symbol('abort');
+interface Budget { deadline?: number; nodeCap?: number }
+
 const terminal = (s: MatchState): number | null =>
   s.result === 'w' ? WIN_5D : s.result === 'b' ? -WIN_5D : s.result === 'draw' ? 0 : null;
 
-// Беллман по ПОДХОДАМ: подряд может идти несколько max-узлов (мой ход = серия подходов),
+// Беллман по ПОДХОДАМ: подряд может идти несколько max-узлов (ход = серия подходов),
 // очередь меняется только когда applySubMove сам переключает s.turn.
+// Бюджет проверяется раз в 128 узлов; без бюджета поведение детерминированное.
 function search(s: MatchState, d: number, alpha: number, beta: number,
-                w: Eval5DWeights, c: { nodes: number }): number {
+                w: Eval5DWeights, c: { nodes: number }, budget?: Budget): number {
   c.nodes++;
+  if (budget && (c.nodes & 127) === 0) {
+    if (budget.nodeCap !== undefined && c.nodes > budget.nodeCap) throw ABORT;
+    if (budget.deadline !== undefined && performance.now() > budget.deadline) throw ABORT;
+  }
   const t = terminal(s);
   if (t !== null) return t;
   if (d === 0) return evaluate5d(s, w);
@@ -29,7 +42,7 @@ function search(s: MatchState, d: number, alpha: number, beta: number,
   if (s.turn === 'w') {
     let best = -Infinity;
     for (const m of moves) {
-      best = Math.max(best, search(applySubMove(s, m), d - 1, alpha, beta, w, c));
+      best = Math.max(best, search(applySubMove(s, m), d - 1, alpha, beta, w, c, budget));
       alpha = Math.max(alpha, best);
       if (beta <= alpha) break;
     }
@@ -37,7 +50,7 @@ function search(s: MatchState, d: number, alpha: number, beta: number,
   }
   let best = Infinity;
   for (const m of moves) {
-    best = Math.min(best, search(applySubMove(s, m), d - 1, alpha, beta, w, c));
+    best = Math.min(best, search(applySubMove(s, m), d - 1, alpha, beta, w, c, budget));
     beta = Math.min(beta, best);
     if (beta <= alpha) break;
   }
@@ -48,7 +61,7 @@ export const bellman5d: Optimizer<MatchState, Search5DResult> = {
   name: 'bellman5d',
   solve(s, params, rng): Search5DResult {
     const t0 = performance.now();
-    const depth = Math.max(1, Math.min(20, Number(params.depth ?? 2)));
+    const depth = Math.max(1, Math.min(5, Number(params.depth ?? 2)));
     const w = (params.weights as Eval5DWeights) ?? DEFAULT_5D_WEIGHTS;
     const c = { nodes: 0 };
     const t = terminal(s);
@@ -59,7 +72,8 @@ export const bellman5d: Optimizer<MatchState, Search5DResult> = {
       move, value: search(applySubMove(s, move), depth - 1, -Infinity, Infinity, w, c),
     }));
     if (rootScores.length === 0)
-      return { move: null, value: evaluate5d(s, w), nodes: c.nodes, timeMs: performance.now() - t0, depth, rootScores };
+      return { move: null, value: evaluate5d(s, w), nodes: c.nodes,
+               timeMs: performance.now() - t0, depth, rootScores };
 
     const sign = s.turn === 'w' ? 1 : -1;
     let bestV = -Infinity;
@@ -68,6 +82,68 @@ export const bellman5d: Optimizer<MatchState, Search5DResult> = {
     const chosen = ties[Math.floor(rng() * ties.length)];
     return { move: chosen.move, value: chosen.value, nodes: c.nodes,
              timeMs: performance.now() - t0, depth, rootScores };
+  },
+};
+
+// Итеративное углубление с бюджетом времени/узлов. Глубина 1 выполняется всегда
+// (без проверок бюджета), поэтому ответ есть при любом бюджете. Возвращается
+// последняя ЗАВЕРШЁННАЯ глубина; порядок ходов берётся из предыдущей итерации.
+export const bellman5dAnytime: Optimizer<MatchState, Search5DResult> = {
+  name: 'bellman5d-anytime',
+  solve(s, params, rng): Search5DResult {
+    const t0 = performance.now();
+    const maxDepth = Math.max(1, Math.min(5, Number(params.maxDepth ?? 4)));
+    const timeMs = params.timeMs as number | undefined;
+    const maxNodes = params.maxNodes as number | undefined;
+    const w = (params.weights as Eval5DWeights) ?? DEFAULT_5D_WEIGHTS;
+    const sign = s.turn === 'w' ? 1 : -1;
+    const c = { nodes: 0 };
+    const iterations: NonNullable<Search5DResult['iterations']> = [];
+
+    const t = terminal(s);
+    if (t !== null)
+      return { move: null, value: t, nodes: 1, timeMs: performance.now() - t0, depth: 0,
+               rootScores: [], completedDepth: 0, stoppedBy: 'depth', iterations };
+
+    const moves = playableSubMoves(s);
+    if (moves.length === 0)
+      return { move: null, value: evaluate5d(s, w), nodes: c.nodes, timeMs: performance.now() - t0,
+               depth: 0, rootScores: [], completedDepth: 0, stoppedBy: 'depth', iterations };
+
+    let bestMove: SubMove = moves[0];
+    let bestValue = 0;
+    let bestScores: { move: SubMove; value: number }[] = [];
+    let completed = 0;
+    let stoppedBy: NonNullable<Search5DResult['stoppedBy']> = 'depth';
+
+    for (let d = 1; d <= maxDepth; d++) {
+      const budget: Budget | undefined = d === 1 ? undefined : {
+        deadline: timeMs !== undefined ? t0 + timeMs : undefined,
+        nodeCap: maxNodes,
+      };
+      try {
+        const rs = moves.map(move => ({
+          move, value: search(applySubMove(s, move), d - 1, -Infinity, Infinity, w, c, budget),
+        }));
+        let bv = -Infinity;
+        for (const x of rs) bv = Math.max(bv, sign * x.value);
+        const ties = rs.filter(x => Math.abs(sign * x.value - bv) < EPS);
+        const chosen = ties[Math.floor(rng() * ties.length)];
+        bestMove = chosen.move; bestValue = chosen.value; bestScores = rs; completed = d;
+        iterations.push({ depth: d, value: chosen.value, nodes: c.nodes, timeMs: performance.now() - t0 });
+        if (Math.abs(chosen.value) > WIN_5D) { stoppedBy = 'win'; break; }
+        rs.sort((a, b) => sign * (b.value - a.value));
+        moves.length = 0;
+        for (const x of rs) moves.push(x.move);
+      } catch (e) {
+        if (e !== ABORT) throw e;
+        stoppedBy = maxNodes !== undefined && c.nodes > maxNodes ? 'nodes' : 'time';
+        break;
+      }
+    }
+
+    return { move: bestMove, value: bestValue, nodes: c.nodes, timeMs: performance.now() - t0,
+             depth: completed, rootScores: bestScores, completedDepth: completed, stoppedBy, iterations };
   },
 };
 

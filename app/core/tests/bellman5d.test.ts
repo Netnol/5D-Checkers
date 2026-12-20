@@ -11,6 +11,7 @@ import { mulberry32 } from '../src/rng';
 import { createMatch, playableSubMoves } from '../src/state';
 import type { MatchSetup } from '../src/state';
 import type { SetupPiece } from '../src/setup';
+import { bellman5dAnytime } from '../src/optimizers/bellman5d';
 
 const one = (board: Board, turn: Color = 'w'): MatchState => ({
   ...startMatch(),
@@ -228,5 +229,38 @@ describe('5D-бот во всех конфигурациях', () => {
     const p0 = present(s);
     s = playTurn5d(s, bellman5dPolicy(1), mulberry32(5));
     expect(s.result !== 'ongoing' || present(s) > p0).toBe(true);
+  });
+});
+
+describe('bellman5dAnytime', () => {
+  it('глубина 1 завершается при любом бюджете', () => {
+    const r = bellman5dAnytime.solve(startMatch(), { maxDepth: 5, timeMs: 0 }, mulberry32(1));
+    expect(r.move).not.toBeNull();
+    expect(r.completedDepth).toBeGreaterThanOrEqual(1);
+    expect(r.iterations!.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('режим по узлам детерминирован', () => {
+    const a = bellman5dAnytime.solve(startMatch(), { maxDepth: 5, maxNodes: 500 }, mulberry32(7));
+    const b = bellman5dAnytime.solve(startMatch(), { maxDepth: 5, maxNodes: 500 }, mulberry32(7));
+    expect(JSON.stringify(a.move)).toBe(JSON.stringify(b.move));
+    expect(a.completedDepth).toBe(b.completedDepth);
+    expect(a.nodes).toBe(b.nodes);
+  });
+
+  it('без бюджета совпадает с минимаксом по значению', () => {
+    const s = startMatch();
+    const a = bellman5dAnytime.solve(s, { maxDepth: 2 }, mulberry32(3));
+    const b = bellman5d.solve(s, { depth: 2 }, mulberry32(3));
+    expect(Math.abs(a.value - b.value)).toBeLessThan(1e-9);
+    expect(a.completedDepth).toBe(2);
+    expect(a.stoppedBy).toBe('depth');
+  });
+
+  it('журнал итераций возрастает по глубине без повторов', () => {
+    const r = bellman5dAnytime.solve(startMatch(), { maxDepth: 3 }, mulberry32(5));
+    const ds = r.iterations!.map(i => i.depth);
+    expect(ds).toEqual([...ds].sort((x, y) => x - y));
+    expect(new Set(ds).size).toBe(ds.length);
   });
 });

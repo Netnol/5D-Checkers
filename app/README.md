@@ -92,8 +92,29 @@ Node.js ≥ 22.12, npm. Из папки `app`: `npm install` (workspaces: core, 
 | `sa5d.ts` | имитация отжига для весов 5D-оценки | `sa5d`, `winRate5d`, `WEIGHT5D_KEYS`, `WEIGHT5D_RANGES`, `Tuning5DProblem`, `Tuning5DResult` |
 | `match.ts` | прогон партии бот-против-бота (fitness для SA и режим «Настройщик») | `Policy`, `bellmanPolicy`, `expectimaxPolicy`, `randomPolicy`, `playMatch` |
 | `match5d.ts` | прогон 5D-хода и 5D-матча | `Policy5D`, `bellman5dPolicy`, `expectimax5dPolicy`, `random5dPolicy`, `playTurn5d`, `playMatch5d` |
+| `bellman5d.ts` | схема Беллмана по подходам + `bellman5dAnytime` (итеративное углубление с бюджетом) | `bellman5d`, `bellman5dAnytime`, `Search5DResult`, `compareWithBest5d` |
 
 Лестница сложности одним движком: `randomBot` → `bellman` depth 1 (greedy) → depth 2 → depth 3.
+
+### Паритет возможностей классики и 5D
+
+| Возможность | Классика | 5D |
+|---|---|---|
+| Минимакс + альфа-бета | `bellman` | `bellman5d` |
+| Итеративное углубление с бюджетом | `bellmanAnytime` | `bellman5dAnytime` |
+| Expectimax (uniform / softmax) | `expectimax` | `expectimax5d` |
+| Случайный baseline | `randomBot` | `random5d` |
+| Разбор хода | `compareWithBest` | `compareWithBest5d` |
+| Настройка весов SA | `sa` | `sa5d` |
+| Runner партий | `playMatch` | `playMatch5d`, `playTurn5d` |
+| Запись / реплей / отмотка | `notation` | `notation5d` |
+| Задание позиции | `createPosition` | `createMatch` |
+| Шкала анализа | `barPercent` | `bar5dPercent` |
+| Настроенные веса | `TUNED_WEIGHTS` | `TUNED_5D_WEIGHTS` |
+
+Единственная асимметрия: CLI `compare` сравнивает минимакс и expectimax в классике,
+а `compare5d` — только глубины минимакса. Сравнение принципов в 5D делается
+турниром (`--mode=5d --emdepths=...`).
 
 ### CLI (`app/cli/src/`)
 
