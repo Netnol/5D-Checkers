@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startMatch, createMatch, applySubMove, playableSubMoves, present,
          popcount, DEFAULT_CONFIG, mulberry32,
-         bellman5dPolicy, random5dPolicy } from '@checkers5d/core';
+         bellman5dPolicy, random5dPolicy, 
+         expectimax5dPolicy} from '@checkers5d/core';
 import type { Config5D, Policy5D, MatchSetup } from '@checkers5d/core';
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => {
@@ -115,8 +116,15 @@ function cell(mine: Policy5D, opp: Policy5D) {
   };
 }
 
+const emDepths = (args.emdepths ?? '').split(',').filter(Boolean).map(Number);
+const tau = num('tau', 1);
+
 const engines: [string, Policy5D][] = [
   ...depths.map(d => [`minimax5d-${d}`, bellman5dPolicy(d)] as [string, Policy5D]),
+  ...emDepths.flatMap(d => ([
+    [`em-u${d}`, expectimax5dPolicy(d, undefined, 'uniform')] as [string, Policy5D],
+    [`em-s${d}-t${tau}`, expectimax5dPolicy(d, undefined, 'softmax', tau)] as [string, Policy5D],
+  ])),
   ['random5d', random5dPolicy],
 ];
 const opponents: [string, Policy5D][] = [

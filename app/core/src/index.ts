@@ -21,3 +21,4 @@ export * from './optimizers/expectimax5d';
 export * from './optimizers/sa5d';
 export * from './saves';
 export * from './tuned';
+export * from './optimizers/progressive';
