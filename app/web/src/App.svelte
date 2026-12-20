@@ -2,9 +2,12 @@
   import { tick } from 'svelte'
   import GameScreen from './pages/game/GameScreen.svelte'
   import MainMenu from './pages/main-menu/MainMenu.svelte'
+  import BotAnalysisScreen from './pages/bot-analysis/BotAnalysisScreen.svelte'
 
   function getScreen() {
-    return window.location.hash === '#game' ? 'game' : 'menu'
+    if (window.location.hash === '#game') return 'game'
+    if (window.location.hash === '#bot-analysis') return 'bot-analysis'
+    return 'menu'
   }
 
   let screen = $state(getScreen())
@@ -21,9 +24,11 @@
 
 <svelte:window onhashchange={updateScreen} />
 
-<div class="wood-screen">
+<div class="wood-screen" class:menu-active={screen === 'menu'}>
   {#if screen === 'game'}
     <GameScreen />
+  {:else if screen === 'bot-analysis'}
+    <BotAnalysisScreen />
   {:else}
     <MainMenu />
   {/if}

@@ -2,8 +2,8 @@
   import { sineInOut } from 'svelte/easing'
   import { prefersReducedMotion } from 'svelte/motion'
   import { fade, fly } from 'svelte/transition'
-  import boardArtwork from '../../assets/menu-board.png'
-  import logo from '../../assets/menu-logo.png'
+  import boardArtwork from '../../assets/menu-board.webp'
+  import logo from '../../assets/menu-logo.webp'
 
   function slideArtwork(node: Element, { direction }: { direction: 'up' | 'down' }) {
     const artwork = node.getBoundingClientRect()
@@ -29,9 +29,9 @@
     <h1 id="menu-title" class="menu-title">
       <img
         src={logo}
-        alt="Шашки 4D"
-        width="1536"
-        height="1024"
+        alt="Шашки 5D"
+        width="1774"
+        height="887"
         transition:slideArtwork|global={{ direction: 'up' }}
       />
     </h1>
@@ -41,23 +41,33 @@
       aria-label="Главное меню"
       transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : 150 }}
     >
-      <a class="wood-button menu-button menu-button--play" href="#game">Играть</a>
-      <button class="wood-button menu-button" type="button" disabled>Правила</button>
+      <a class="menu-button menu-button--play" href="#game">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M10 5 41 24 10 43Z" fill="currentColor" stroke-linejoin="round" />
+        </svg>
+        <span>Играть</span>
+      </a>
+      <button class="menu-button" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m9.7 2-.7 2.3-2 .9-2.2-1.1-2.1 2.1 1.1 2.2-.9 2L.6 11v2l2.3.7.9 2-1.1 2.2 2.1 2.1L7 18.9l2 .9.7 2.3h3.1l.7-2.3 2-.9 2.2 1.1 2.1-2.1-1.1-2.2.9-2 2.3-.7v-2l-2.3-.7-.9-2 1.1-2.2-2.1-2.1-2.2 1.1-2-.9-.7-2.3Z" />
+          <circle cx="11.25" cy="12" r="3.5" />
+        </svg>
+        <span>Настройки</span>
+      </button>
+      <button class="menu-button" type="button" disabled>
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" />
+          <path d="M24 21v14m0-23v1" stroke-linecap="round" />
+        </svg>
+        <span>Инфо</span>
+      </button>
+      <a class="menu-button" href="#bot-analysis">
+        <svg class="analysis-icon" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M4 23h10v18H4zM19 5h10v36H19zM34 17h10v24H34z" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Анализ ботов</span>
+      </a>
     </nav>
-  </div>
-
-  <div
-    class="menu-tools"
-    role="group"
-    aria-label="Настройки и информация"
-    transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : 150 }}
-  >
-    <button class="wood-button tool-button" type="button" aria-label="Настройки" disabled>
-      <span class="settings-icon" aria-hidden="true">⚙︎</span>
-    </button>
-    <button class="wood-button tool-button" type="button" aria-label="Информация" disabled>
-      <span class="info-icon" aria-hidden="true">i</span>
-    </button>
   </div>
 
   <img
@@ -72,36 +82,35 @@
 
 <style>
   .menu-page {
+    --unit: clamp(.42px, min(.05118vw, .09074dvh), 1.25px);
     position: relative;
     z-index: 1;
     isolation: isolate;
     display: grid;
-    grid-template-rows: 1fr auto;
+    min-height: 100dvh;
+    padding: 0;
     pointer-events: none;
-  }
-
-  .menu-actions,
-  .menu-tools {
-    pointer-events: auto;
+    color: #38281f;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
   }
 
   .menu-layout {
     display: grid;
-    grid-template: 'actions logo' / minmax(0, 0.85fr) minmax(0, 1.4fr);
-    align-items: center;
-    gap: clamp(1.5rem, 5vw, 6rem);
-    width: min(100%, 94rem);
+    grid-template-columns: minmax(0, 28%) minmax(0, 1fr);
+    align-items: start;
     box-sizing: border-box;
-    margin-inline: auto;
-    padding-inline: clamp(1.5rem, 5vw, 6rem);
+    padding-inline: max(5.7vw, env(safe-area-inset-left)) max(5.7vw, env(safe-area-inset-right));
+  }
+
+  .menu-page:focus {
+    outline: none;
   }
 
   .menu-title {
-    grid-area: logo;
-    width: min(100%, 49rem);
-    margin: 0;
+    grid-area: 1 / 2;
     justify-self: center;
-    transform: translateY(-8%);
+    width: min(100%, calc(940 * var(--unit)));
+    margin: calc(150 * var(--unit)) 0 0;
   }
 
   .menu-title img {
@@ -111,60 +120,73 @@
   }
 
   .menu-actions {
-    grid-area: actions;
+    grid-area: 1 / 1;
     display: grid;
-    gap: clamp(0.9rem, 2vh, 1.4rem);
-    width: min(100%, 24rem);
+    gap: calc(24 * var(--unit));
+    width: min(100%, calc(464 * var(--unit)));
+    margin-top: calc(454 * var(--unit));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    pointer-events: auto;
   }
 
   .menu-button {
-    min-height: clamp(3.7rem, 8vh, 5.2rem);
-    padding: 0.55rem 1.25rem 0.7rem;
-    border-radius: clamp(1.1rem, 2vw, 1.65rem);
-    font-size: clamp(1.55rem, 3.2vw, 2.85rem);
-    font-weight: 900;
-    line-height: 1.1;
+    display: grid;
+    grid-template-columns: calc(50 * var(--unit)) minmax(0, 1fr);
+    align-items: center;
+    gap: calc(52 * var(--unit));
+    box-sizing: border-box;
+    min-height: max(44px, calc(94 * var(--unit)));
+    width: 100%;
+    padding: calc(12 * var(--unit)) calc(30 * var(--unit)) calc(12 * var(--unit)) calc(51 * var(--unit));
+    border: max(1px, calc(2.2 * var(--unit))) solid #4d3e32;
+    border-radius: calc(12 * var(--unit));
+    background: rgba(253, 246, 235, .09);
+    color: inherit;
+    font: inherit;
+    font-size: max(16px, calc(39 * var(--unit)));
+    font-weight: 400;
+    line-height: 1.15;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .menu-button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+
+  .menu-button svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+  }
+
+  .menu-button svg[viewBox='0 0 48 48'] {
+    stroke-width: 2.6;
+  }
+
+  .analysis-icon {
+    color: #734b2e;
   }
 
   .menu-button--play {
-    --wood-top: #cb7732;
-    --wood-bottom: #9e4918;
-    display: grid;
-    place-items: center;
+    min-height: max(48px, calc(106 * var(--unit)));
+    border-color: #966c4c;
+    background: linear-gradient(100deg, #442816a3, #57361f80), url('../../assets/menu-board.webp') 46% 100% / 1600% auto no-repeat, #57381f;
+    color: #fff7ec;
+    font-size: max(18px, calc(43 * var(--unit)));
+    font-weight: 500;
+    box-shadow: inset 0 1px 2px #e8ba8d5c;
   }
 
-  .menu-tools {
-    display: flex;
-    gap: clamp(0.7rem, 1.1vw, 1.1rem);
-    justify-self: start;
-    align-self: end;
-  }
-
-  .tool-button {
-    display: grid;
-    place-items: center;
-    width: clamp(2.85rem, 5vw, 4.25rem);
-    aspect-ratio: 1;
-    border-radius: 28%;
-    padding: 0;
-  }
-
-  .settings-icon {
-    font-size: clamp(1.55rem, 2.85vw, 2.4rem);
-    line-height: 1;
-  }
-
-  .info-icon {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 55%;
-    aspect-ratio: 1;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    font-size: clamp(0.95rem, 1.7vw, 1.5rem);
-    font-weight: 900;
-    line-height: 1;
+  .menu-button:focus-visible {
+    outline: 2px solid #794e2e;
+    outline-offset: 4px;
   }
 
   .board-artwork {
@@ -172,31 +194,76 @@
     inset: auto 0 0 auto;
     z-index: -1;
     display: block;
-    width: min(69%, 82rem);
+    width: min(80%, calc(1554 * var(--unit)));
     height: auto;
     pointer-events: none;
   }
 
-  @media (max-width: 42rem) {
+  @media (hover: hover) {
+    .menu-button:not(:disabled):hover {
+      transform: scale(1.025);
+      background-color: #f8ece0;
+      box-shadow: 0 4px 12px #50352124;
+    }
+
+    .menu-button--play:hover {
+      box-shadow: inset 0 0 20px #f4c18c45, 0 4px 12px #50352124;
+    }
+  }
+
+  @media (max-width: 54rem), (max-aspect-ratio: 5/4) {
+    .menu-page {
+      --unit: .72px;
+    }
+
     .menu-layout {
-      grid-template: 'logo' 'actions' / minmax(0, 1fr);
-      align-content: center;
-      gap: 1.2rem;
-      padding: 1rem 0 2.5rem;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      justify-items: center;
+      gap: clamp(24px, 5vh, 60px);
+      padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, 26vw, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     }
 
     .menu-title {
-      width: min(100%, 28rem);
-      transform: none;
+      grid-area: auto;
+      margin: 0;
+      width: min(100%, 38rem);
     }
 
     .menu-actions {
-      justify-self: center;
-      width: min(80%, 22rem);
+      grid-area: auto;
+      width: min(100%, 25rem);
+      margin: 0;
+      padding: 0;
+      gap: 12px;
+    }
+
+    .menu-button {
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 24px;
+      min-height: 58px;
+      padding: 12px 24px;
+      font-size: 23px;
+      background-color: #eee5dbb8;
+    }
+
+    .menu-button--play {
+      min-height: 64px;
+      font-size: 26px;
     }
 
     .board-artwork {
-      width: min(92%, 36rem);
+      width: min(100%, 52rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-button {
+      transition: none;
+    }
+
+    .menu-button:not(:disabled):hover {
+      transform: none;
     }
   }
 </style>

@@ -4,7 +4,7 @@
     startMatch, timelineHistory, timelineIds,
   } from '@checkers5d/core'
   import type { BoardNode, SubMove } from '@checkers5d/core'
-  import { onDestroy } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { toBoardView } from '../../entities/board'
   import type { SquareCoord } from '../../entities/board'
@@ -13,6 +13,8 @@
   import { startTimeJumpDemo } from '../../entities/game/model/timeJumpDemo'
   import BoardLinksPreview from '../../features/board-links/BoardLinksPreview.svelte'
   import TimelineRow from '../../features/board-links/TimelineRow.svelte'
+  import { GameClock } from '../../features/game-timer/GameClock.svelte'
+  import GameTimer from '../../features/game-timer/GameTimer.svelte'
   import BoardViewport from '../../features/movement/BoardViewport.svelte'
   import PresentLine from '../../features/present-line/PresentLine.svelte'
 
@@ -50,12 +52,14 @@
   let mode = $state<'local' | 'computer'>('local')
   let showLinks = $state(false)
   let rearranged = $state(false)
+  const clock = new GameClock()
 
   const currentPresent = $derived(present(match))
   const presentOffset = $derived(timelineRow?.getPresentOffset() ?? 0)
   const focusOffset = $derived(timelineRow?.getFocusOffset())
-  const computerTurn = $derived(mode === 'computer' && match.turn === 'b' && match.result === 'ongoing')
-  const interactive = $derived(match.result === 'ongoing' && !computerTurn && !busy)
+  const gameOver = $derived(match.result !== 'ongoing' || clock.expired !== null)
+  const computerTurn = $derived(mode === 'computer' && match.turn === 'b' && !gameOver)
+  const interactive = $derived(!gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
   const pending = $derived(pendingBoards(match))
   const movesByTimeline = $derived(new Map(timelines.map(id => [id, legalSubMoves(match, id)])))
@@ -109,6 +113,8 @@
     if (match.result === 'w') return 'Белые победили'
     if (match.result === 'b') return 'Чёрные победили'
     if (match.result === 'draw') return 'Ничья'
+    if (clock.expired === 'w') return 'Время белых истекло · Чёрные победили'
+    if (clock.expired === 'b') return 'Время чёрных истекло · Белые победили'
     if (computerTurn) return 'Ход компьютера'
     if (!busy && selection && selection.path.length > 1) return 'Продолжите взятие'
     const turn = match.turn === 'w' ? 'Ход белых' : 'Ход чёрных'
@@ -118,7 +124,10 @@
   })
 
   async function commitMove(move: SubMove) {
-    if (busy || !timelineRow || !boardViewport) return
+    if (busy || gameOver || showLinks || !timelineRow || !boardViewport) return
+
+    clock.pause()
+    if (clock.expired) return
 
     const row = timelineRow
     const viewport = boardViewport
@@ -207,6 +216,7 @@
 
   function restart() {
     gameId += 1
+    clock.reset()
     match = createMatch()
     focusedBoard = match.heads.get(0)!
     selection = null
@@ -221,7 +231,18 @@
   }
 
   $effect(() => {
-    if (showLinks || busy || match.result !== 'ongoing') return
+    const running = !gameOver && !busy && !showLinks
+    const turn = match.turn
+    if (clock.expired) selection = null
+
+    untrack(() => {
+      if (running) clock.start(turn)
+      else clock.pause()
+    })
+  })
+
+  $effect(() => {
+    if (showLinks || busy || gameOver) return
 
     const moves = pending.flatMap(id => movesByTimeline.get(id) ?? [])
     const move = computerTurn
@@ -233,7 +254,10 @@
     return () => window.clearTimeout(timer)
   })
 
-  onDestroy(() => { gameId += 1 })
+  onDestroy(() => {
+    gameId += 1
+    clock.pause()
+  })
 </script>
 
 <main id="game" class="screen-content game-screen" tabindex="-1" aria-label="Игровой экран">
@@ -242,7 +266,10 @@
       <span aria-hidden="true">←</span>
       В главное меню
     </a>
-    <p class="game-status" role="status">{statusText}</p>
+    <div class="game-info">
+      <GameTimer turn={match.turn} remaining={clock.remaining} />
+      <p class="game-status" class:black-turn={match.turn === 'b'} role="status">{statusText}</p>
+    </div>
   </header>
 
   <div class="game-map">
@@ -280,7 +307,9 @@
                 {@const snapshot = shown?.phase === 'result' ? shown.node.board : node.board}
                 {@const previewHere = path && path.length > 1 ? preview : null}
                 {@const turn = arriving ? match.turn : node.turn}
-                {@const frame = head || arriving ? (match.result === 'ongoing' ? (turn === 'w' ? 'player' : 'opponent') : undefined) : 'history'}
+                {@const frame = head || arriving
+                  ? (!gameOver ? (turn === 'w' ? 'player' : 'opponent') : undefined)
+                  : (node.turn === 'w' ? 'history' : 'history-black')}
 
                 <Board
                   board={previewHere?.board ?? toBoardView(snapshot)}
@@ -306,13 +335,13 @@
   <div class="game-controls">
     {#if showLinks}
       <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
-      <button class="wood-button" type="button" onclick={() => showLinks = false}>К партии</button>
+      <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
     {:else}
       <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
         <option value="local">На двоих</option>
         <option value="computer">Против компьютера</option>
       </select>
-      <button class="wood-button" type="button" onclick={restart}>Новая партия</button>
+      <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
       <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
     {/if}
   </div>
@@ -347,34 +376,93 @@
 
   .game-header {
     justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .game-info {
+    --game-timer-width: clamp(12rem, 19.6vw, 22rem);
+    --timer-edge-inset: calc(var(--game-timer-width) * 0.025);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+    margin-left: auto;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .game-controls {
     justify-content: center;
+    gap: clamp(0.55rem, 1.15vw, 1.25rem);
   }
 
   .game-status {
     margin: 0;
+    margin-inline-end: var(--timer-edge-inset);
+    box-sizing: border-box;
+    width: max-content;
+    min-width: clamp(7.25rem, 8vw, 9rem);
+    max-width: calc(100% - var(--timer-edge-inset));
     padding: 0.5rem 0.8rem;
     border-radius: 0.65rem;
-    background: #49200de8;
-    color: #ffe2a1;
-    font-weight: 800;
+    background: #f5e5ce;
+    color: #492b19;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: clamp(0.85rem, 1.15vw, 1.2rem);
+    font-weight: 500;
+    text-align: center;
+    transition: background-color 280ms ease-in-out, color 280ms ease-in-out;
+  }
+
+  .game-status.black-turn {
+    background: #492b19;
+    color: #f5e5ce;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-status {
+      transition: none;
+    }
   }
 
   .back-button,
   .game-controls .wood-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    min-height: 2.75rem;
-    padding: 0.45rem 0.9rem 0.55rem;
-    border-radius: 0.85rem;
-    font-size: clamp(0.95rem, 2vw, 1.15rem);
-    font-weight: 800;
+    gap: 0.55em;
+    min-height: clamp(2.75rem, 5.5dvh, 3.5rem);
+    padding: 0.45em 0.9em;
+    border-radius: clamp(5px, 0.58vw, 10px);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: clamp(1rem, min(1.43vw, 2.55dvh), 1.625rem);
+    font-weight: 400;
     line-height: 1.2;
     cursor: pointer;
     pointer-events: auto;
+  }
+
+  .game-controls button {
+    justify-content: center;
+    min-width: min(100%, 8.5em);
+  }
+
+  .game-controls .wood-button--primary {
+    min-width: min(100%, 9.5em);
+    font-weight: 500;
+  }
+
+  .game-controls select {
+    appearance: none;
+    field-sizing: content;
+    min-width: min(100%, 9.85em);
+    max-width: 100%;
+    padding-right: 2.25em;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23382317' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+      linear-gradient(var(--wood-top), var(--wood-bottom));
+    background-repeat: no-repeat;
+    background-position: right 0.8em center, center;
+    background-size: 0.85em, cover;
   }
 
   .back-button span {
@@ -382,7 +470,11 @@
   }
 
   .game-controls option {
-    color: #ffe2a1;
-    background: #71320f;
+    color: #382317;
+    background: #fff3e6;
+  }
+
+  .game-controls .wood-button:disabled {
+    cursor: default;
   }
 </style>
