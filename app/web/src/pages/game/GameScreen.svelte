@@ -10,9 +10,11 @@
   import type { SquareCoord } from '../../entities/board'
   import Board from '../../entities/board/ui/Board.svelte'
   import { previewCapture } from '../../entities/game/model/boardMove'
+  import { countCapturedPieces } from '../../entities/game/model/capturedPieces'
   import { startTimeJumpDemo } from '../../entities/game/model/timeJumpDemo'
   import BoardLinksPreview from '../../features/board-links/BoardLinksPreview.svelte'
   import TimelineRow from '../../features/board-links/TimelineRow.svelte'
+  import CapturedBoxes from '../../features/captured-boxes/CapturedBoxes.svelte'
   import { GameClock } from '../../features/game-timer/GameClock.svelte'
   import GameTimer from '../../features/game-timer/GameTimer.svelte'
   import BoardViewport from '../../features/movement/BoardViewport.svelte'
@@ -62,6 +64,7 @@
   const interactive = $derived(!gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
   const pending = $derived(pendingBoards(match))
+  const capturedPieces = $derived(countCapturedPieces(match))
   const movesByTimeline = $derived(new Map(timelines.map(id => [id, legalSubMoves(match, id)])))
   const rows = $derived(timelines.map(id => {
     const nodes = timelineHistory(match.heads.get(id)!).filter(node => node.timeline === id)
@@ -332,19 +335,25 @@
     {/if}
   </div>
 
-  <div class="game-controls">
-    {#if showLinks}
-      <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
-      <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
-    {:else}
-      <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
-        <option value="local">На двоих</option>
-        <option value="computer">Против компьютера</option>
-      </select>
-      <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
-      <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
+  <footer class="game-footer">
+    {#if !showLinks}
+      <CapturedBoxes captured={capturedPieces} />
     {/if}
-  </div>
+
+    <div class="game-controls">
+      {#if showLinks}
+        <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
+        <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
+      {:else}
+        <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
+          <option value="local">На двоих</option>
+          <option value="computer">Против компьютера</option>
+        </select>
+        <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
+        <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
+      {/if}
+    </div>
+  </footer>
 </main>
 
 <style>
@@ -391,9 +400,32 @@
     max-width: 100%;
   }
 
+  .game-footer {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+    align-items: end;
+    gap: 1rem;
+    pointer-events: none;
+  }
+
   .game-controls {
+    grid-column: 2;
+    flex-wrap: nowrap;
     justify-content: center;
     gap: clamp(0.55rem, 1.15vw, 1.25rem);
+  }
+
+  @media (max-width: 62rem) {
+    .game-footer {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .game-controls {
+      grid-column: 1;
+      flex-wrap: wrap;
+    }
   }
 
   .game-status {
