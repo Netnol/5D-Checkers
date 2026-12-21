@@ -101,7 +101,7 @@ export const bellmanAnytime: Optimizer<Position, SearchResult> = {
   name: 'bellman-anytime',
   solve(position, params, rng): SearchResult {
     const t0 = performance.now();
-    const maxDepth = Math.max(1, Math.min(8, Number(params.maxDepth ?? 6)));
+    const maxDepth = Math.max(1, Math.min(20, Number(params.maxDepth ?? 6)));
     const timeMs = params.timeMs as number | undefined;
     const maxNodes = params.maxNodes as number | undefined;
     const w = (params.weights as EvalWeights) ?? DEFAULT_WEIGHTS;

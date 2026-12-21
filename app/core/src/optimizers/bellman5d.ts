@@ -92,7 +92,7 @@ export const bellman5dAnytime: Optimizer<MatchState, Search5DResult> = {
   name: 'bellman5d-anytime',
   solve(s, params, rng): Search5DResult {
     const t0 = performance.now();
-    const maxDepth = Math.max(1, Math.min(5, Number(params.maxDepth ?? 4)));
+    const maxDepth = Math.max(1, Math.min(20, Number(params.maxDepth ?? 4)));
     const timeMs = params.timeMs as number | undefined;
     const maxNodes = params.maxNodes as number | undefined;
     const w = (params.weights as Eval5DWeights) ?? DEFAULT_5D_WEIGHTS;

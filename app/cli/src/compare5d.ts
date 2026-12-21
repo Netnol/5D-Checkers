@@ -148,7 +148,8 @@ const rows = engines.map(([name, pol]) => {
 
 mkdirSync('data', { recursive: true });
 const tag = `${config.branching.mode}${config.branching.limit}-${config.timeCapture}-${args.scenario ?? 'start'}`;
-const file = `data/compare5d-s${seed}-m${matches}-${tag}.json`;
-writeFileSync(file, JSON.stringify({ seed, matches, maxTurns, depths, oppDepth, config,
+const emTag = emDepths.length ? `-em${emDepths.join('_')}-t${tau}` : '';
+const file = `data/compare5d-s${seed}-m${matches}-${tag}${emTag}.json`;
+writeFileSync(file, JSON.stringify({ seed, matches, maxTurns, depths, emDepths, tau, oppDepth, config,
                                      scenario: args.scenario ?? null, rows }, null, 2));
 console.log('журнал:', file);

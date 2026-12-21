@@ -1,0 +1,162 @@
+{
+  "seed": 42,
+  "matches": 4,
+  "maxTurns": 200,
+  "depths": [
+    2
+  ],
+  "emDepths": [
+    2
+  ],
+  "tau": 1,
+  "oppDepth": 2,
+  "config": {
+    "branching": {
+      "mode": "charges",
+      "limit": 2
+    },
+    "timeCapture": "A",
+    "lHop": true,
+    "rescue": true,
+    "drawByAgreement": true,
+    "drawByQuietPlies": true,
+    "maxTimelines": 12,
+    "rescueWindow": true,
+    "hopCapture": false
+  },
+  "scenario": "capture",
+  "rows": [
+    {
+      "engine": "minimax5d-2",
+      "cells": {
+        "random5d": {
+          "score": 0.625,
+          "unfinished": 0,
+          "avgBoards": 2.5,
+          "avgPresent": 7.875,
+          "avgMaxKings": 2.625,
+          "jumpChances": 29,
+          "jumpsTaken": 12,
+          "plies": 133,
+          "win": 5,
+          "draw": 0,
+          "loss": 3,
+          "games": 8
+        },
+        "minimax5d-2": {
+          "score": 0.5,
+          "unfinished": 0,
+          "avgBoards": 3,
+          "avgPresent": 6,
+          "avgMaxKings": 3,
+          "jumpChances": 16,
+          "jumpsTaken": 16,
+          "plies": 128,
+          "win": 4,
+          "draw": 0,
+          "loss": 4,
+          "games": 8
+        }
+      }
+    },
+    {
+      "engine": "em-u2",
+      "cells": {
+        "random5d": {
+          "score": 0.625,
+          "unfinished": 0,
+          "avgBoards": 2.5,
+          "avgPresent": 7.875,
+          "avgMaxKings": 2.625,
+          "jumpChances": 29,
+          "jumpsTaken": 12,
+          "plies": 133,
+          "win": 5,
+          "draw": 0,
+          "loss": 3,
+          "games": 8
+        },
+        "minimax5d-2": {
+          "score": 0.5,
+          "unfinished": 0,
+          "avgBoards": 3,
+          "avgPresent": 6,
+          "avgMaxKings": 3,
+          "jumpChances": 16,
+          "jumpsTaken": 16,
+          "plies": 128,
+          "win": 4,
+          "draw": 0,
+          "loss": 4,
+          "games": 8
+        }
+      }
+    },
+    {
+      "engine": "em-s2-t1",
+      "cells": {
+        "random5d": {
+          "score": 0.625,
+          "unfinished": 0,
+          "avgBoards": 2.5,
+          "avgPresent": 7.875,
+          "avgMaxKings": 2.625,
+          "jumpChances": 29,
+          "jumpsTaken": 12,
+          "plies": 133,
+          "win": 5,
+          "draw": 0,
+          "loss": 3,
+          "games": 8
+        },
+        "minimax5d-2": {
+          "score": 0.5,
+          "unfinished": 0,
+          "avgBoards": 3,
+          "avgPresent": 6,
+          "avgMaxKings": 3,
+          "jumpChances": 16,
+          "jumpsTaken": 16,
+          "plies": 128,
+          "win": 4,
+          "draw": 0,
+          "loss": 4,
+          "games": 8
+        }
+      }
+    },
+    {
+      "engine": "random5d",
+      "cells": {
+        "random5d": {
+          "score": 0.5,
+          "unfinished": 0,
+          "avgBoards": 1.5,
+          "avgPresent": 6.75,
+          "avgMaxKings": 1.5,
+          "jumpChances": 20,
+          "jumpsTaken": 4,
+          "plies": 66,
+          "win": 4,
+          "draw": 0,
+          "loss": 4,
+          "games": 8
+        },
+        "minimax5d-2": {
+          "score": 0.375,
+          "unfinished": 0,
+          "avgBoards": 2.5,
+          "avgPresent": 7.875,
+          "avgMaxKings": 2.625,
+          "jumpChances": 29,
+          "jumpsTaken": 12,
+          "plies": 133,
+          "win": 3,
+          "draw": 0,
+          "loss": 5,
+          "games": 8
+        }
+      }
+    }
+  ]
+}

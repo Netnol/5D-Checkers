@@ -97,3 +97,17 @@ worker → UI:
   «глубже не успели»;
 - кнопка «Отменить» активна, пока идёт расчёт;
 - при `stoppedBy = 'win'` — «найдена победа», углубление прекращено.
+
+## Ход бота через воркер
+
+UI → worker:
+    { id, type: 'botMove', record: Match5DRecord | GameRecord, ply: number,
+      maxDepth: number, nodesPerStep: number, weights? }
+
+worker → UI:
+    { id, type: 'botMove', move: SubMove | BoardMove, value, completedDepth }
+
+Воркер считает ОДИН подход и возвращает его. UI применяет подход сам
+(`applySubMove` / `play`) и, если `pendingBoards(s)` не пуст, запрашивает следующий.
+Так ход бота состоит из коротких запросов, между которыми интерфейс свободен,
+а прогресс виден по доскам. `playTurn5d` остаётся для CLI и турниров.
