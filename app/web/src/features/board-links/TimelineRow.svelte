@@ -34,22 +34,37 @@
   const rowStep = $derived(height + boardGap)
   const startX = $derived(Math.min(0, leftFromCenter + columnWidth / 2))
 
-  export function extendFrom(node: BoardNode) {
+  export function extendFrom(node: BoardNode, speed = 1) {
     movingTimeline = node.timeline
     void arrowColumn.set(node.ply, { duration: 0 })
-    return arrowColumn.set(node.ply + 1, { duration: prefersReducedMotion.current ? 0 : 240 })
+    return arrowColumn.set(node.ply + 1, { duration: prefersReducedMotion.current ? 0 : 240 / speed })
   }
 
-  export function slideIn(column: number) {
+  export function slideIn(column: number, speed = 1) {
     movingColumn = column
     void boardOffset.set(-1, { duration: 0 })
     followingSlide = true
-    return boardOffset.set(0, { duration: prefersReducedMotion.current ? 0 : 320 })
+    return boardOffset.set(0, { duration: prefersReducedMotion.current ? 0 : 320 / speed })
   }
 
-  export function focusOn(node: BoardNode) {
+  export function slideOut(node: BoardNode, speed = 1) {
+    movingTimeline = node.timeline
+    movingColumn = node.ply
+    void arrowColumn.set(node.ply, { duration: 0 })
+    void boardOffset.set(0, { duration: 0 })
+    followingSlide = true
+    return boardOffset.set(-1, { duration: prefersReducedMotion.current ? 0 : 320 / speed })
+  }
+
+  export function retractFrom(node: BoardNode, speed = 1) {
+    movingTimeline = node.timeline
+    void arrowColumn.set(node.ply + 1, { duration: 0 })
+    return arrowColumn.set(node.ply, { duration: prefersReducedMotion.current ? 0 : 240 / speed })
+  }
+
+  export function focusOn(node: BoardNode, speed = 1) {
     if (focus.current.ply === node.ply && focus.current.timeline === node.timeline) return Promise.resolve()
-    return focus.set({ ply: node.ply, timeline: node.timeline }, { duration: prefersReducedMotion.current ? 0 : 320 })
+    return focus.set({ ply: node.ply, timeline: node.timeline }, { duration: prefersReducedMotion.current ? 0 : 320 / speed })
   }
 
   export function getFocusOffset() {
@@ -59,17 +74,17 @@
     return { x: ply * columnStep, y: -timeline * rowStep }
   }
 
-  export function movePresentTo(column: number) {
-    return presentColumn.set(column, { duration: prefersReducedMotion.current ? 0 : 280 })
+  export function movePresentTo(column: number, speed = 1) {
+    return presentColumn.set(column, { duration: prefersReducedMotion.current ? 0 : 280 / speed })
   }
 
   export function getPresentOffset() {
     return presentColumn.current * columnStep
   }
 
-  export function finishSlide() {
+  export function finishSlide(target?: BoardNode) {
     if (followingSlide) {
-      void focus.set({ ply: movingColumn, timeline: movingTimeline! }, { duration: 0 })
+      void focus.set(target ? { ply: target.ply, timeline: target.timeline } : { ply: movingColumn, timeline: movingTimeline! }, { duration: 0 })
       followingSlide = false
     }
     movingTimeline = undefined

@@ -15,32 +15,41 @@
     background?: Snippet<[offsetX: number, scale: number]>
     initialScale?: number
     focus?: { x: number; y: number }
-    following?: boolean
   }
 
   const minScale = 0.05
   const maxScale = 1
 
-  let { children, background, initialScale = maxScale, focus, following = false }: Props = $props()
+  let { children, background, initialScale = maxScale, focus }: Props = $props()
   let viewport: HTMLDivElement
   let world: HTMLDivElement
   let viewportWidth = $state(0)
   let scale = $state(untrack(() => initialScale))
-  const manualOffset = new Tween({ x: 0, y: 0 }, { easing: cubicOut })
+  let manualOffset = $state({ x: 0, y: 0 })
+  const centeringOffset = new Tween({ x: 0, y: 0 }, { easing: cubicOut })
   let drag = $state.raw<Drag | null>(null)
 
-  const offsetX = $derived(manualOffset.current.x - (focus?.x ?? 0) * scale)
-  const offsetY = $derived(manualOffset.current.y - (focus?.y ?? 0) * scale)
+  const offsetX = $derived(manualOffset.x + centeringOffset.current.x - (focus?.x ?? 0) * scale)
+  const offsetY = $derived(manualOffset.y + centeringOffset.current.y - (focus?.y ?? 0) * scale)
   // Project the viewport's left edge back into the unscaled world.
   const leftFromCenter = $derived((-viewportWidth / 2 - offsetX) / scale)
 
-  export function centerOnFocus() {
-    if (manualOffset.current.x === 0 && manualOffset.current.y === 0) return Promise.resolve()
-    return manualOffset.set({ x: 0, y: 0 }, { duration: prefersReducedMotion.current ? 0 : 280 })
+  export function centerOnFocus(speed = 1, preserveManual = false) {
+    // Playback follows the board while retaining the user's camera offset.
+    if (preserveManual || drag) return Promise.resolve()
+    if (manualOffset.x === 0 && manualOffset.y === 0) return Promise.resolve()
+
+    const offset = {
+      x: centeringOffset.current.x + manualOffset.x,
+      y: centeringOffset.current.y + manualOffset.y,
+    }
+    void centeringOffset.set(offset, { duration: 0 })
+    manualOffset = { x: 0, y: 0 }
+    return centeringOffset.set({ x: 0, y: 0 }, { duration: prefersReducedMotion.current ? 0 : 280 / speed })
   }
 
   function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
-    if (following || drag || !event.isPrimary || event.button !== 0) return
+    if (drag || !event.isPrimary || event.button !== 0) return
     if (event.target !== viewport && event.target !== world) return
 
     viewport.setPointerCapture(event.pointerId)
@@ -54,11 +63,9 @@
   function moveDrag(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return
 
-    if (!following) {
-      void manualOffset.set({
-        x: manualOffset.current.x + event.clientX - drag.lastX,
-        y: manualOffset.current.y + event.clientY - drag.lastY,
-      }, { duration: 0 })
+    manualOffset = {
+      x: manualOffset.x + event.clientX - drag.lastX,
+      y: manualOffset.y + event.clientY - drag.lastY,
     }
     drag = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY }
   }
@@ -68,7 +75,6 @@
   }
 
   function zoom(factor: number, clientX?: number, clientY?: number) {
-    if (following) return
     const nextScale = Math.max(minScale, Math.min(maxScale, scale * factor))
     if (nextScale === scale) return
 
@@ -78,10 +84,10 @@
     const ratio = nextScale / scale
 
     // Keep the scene point under the cursor in the same place on screen.
-    void manualOffset.set({
-      x: pivotX + (manualOffset.current.x - pivotX) * ratio,
-      y: pivotY + (manualOffset.current.y - pivotY) * ratio,
-    }, { duration: 0 })
+    manualOffset = {
+      x: pivotX + (manualOffset.x + centeringOffset.current.x - pivotX) * ratio - centeringOffset.current.x,
+      y: pivotY + (manualOffset.y + centeringOffset.current.y - pivotY) * ratio - centeringOffset.current.y,
+    }
     scale = nextScale
   }
 

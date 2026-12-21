@@ -4,7 +4,7 @@
     startMatch, timelineHistory, timelineIds,
   } from '@checkers5d/core'
   import type { BoardNode, SubMove } from '@checkers5d/core'
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { toBoardView } from '../../entities/board'
   import type { SquareCoord } from '../../entities/board'
@@ -14,6 +14,10 @@
   import { startTimeJumpDemo } from '../../entities/game/model/timeJumpDemo'
   import BoardLinksPreview from '../../features/board-links/BoardLinksPreview.svelte'
   import TimelineRow from '../../features/board-links/TimelineRow.svelte'
+  import BotPlayback from '../../features/bot-playback/BotPlayback.svelte'
+  import { PlaybackController } from '../../features/bot-playback/model/PlaybackController.svelte'
+  import { defaultReplaySettings } from '../../features/bot-playback/model/types'
+  import type { ReplaySettings } from '../../features/bot-playback/model/types'
   import CapturedBoxes from '../../features/captured-boxes/CapturedBoxes.svelte'
   import { GameClock } from '../../features/game-timer/GameClock.svelte'
   import GameTimer from '../../features/game-timer/GameTimer.svelte'
@@ -33,11 +37,17 @@
     phase: 'arrow' | 'result' | 'slide'
   }
 
+  let { spectating = false, replaySettings = defaultReplaySettings }: {
+    spectating?: boolean
+    replaySettings?: ReplaySettings
+  } = $props()
+  const playback = new PlaybackController()
+
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('timeJump') : null
 
   function createMatch() {
-    if (demo === 'white') return startTimeJumpDemo('w')
-    if (demo === 'black') return startTimeJumpDemo('b')
+    if (!spectating && demo === 'white') return startTimeJumpDemo('w')
+    if (!spectating && demo === 'black') return startTimeJumpDemo('b')
     return startMatch()
   }
 
@@ -60,8 +70,8 @@
   const presentOffset = $derived(timelineRow?.getPresentOffset() ?? 0)
   const focusOffset = $derived(timelineRow?.getFocusOffset())
   const gameOver = $derived(match.result !== 'ongoing' || clock.expired !== null)
-  const computerTurn = $derived(mode === 'computer' && match.turn === 'b' && !gameOver)
-  const interactive = $derived(!gameOver && !computerTurn && !busy)
+  const computerTurn = $derived(!spectating && mode === 'computer' && match.turn === 'b' && !gameOver)
+  const interactive = $derived(!spectating && !gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
   const pending = $derived(pendingBoards(match))
   const capturedPieces = $derived(countCapturedPieces(match))
@@ -126,7 +136,7 @@
     return travelTargets.size > 0 ? `${turn} · Можно выбрать подсвеченную клетку для прыжка` : turn
   })
 
-  async function commitMove(move: SubMove) {
+  async function commitMove(move: SubMove, recordedMatch?: typeof match, speed = 1) {
     if (busy || gameOver || showLinks || !timelineRow || !boardViewport) return
 
     clock.pause()
@@ -137,7 +147,7 @@
     const currentGameId = gameId
     const source = match.heads.get(move.timeline)!
     const presentBeforeMove = currentPresent
-    const next = applySubMove(match, move)
+    const next = recordedMatch ?? applySubMove(match, move)
     const nextHead = next.heads.get(move.timeline)!
     let focusAfterMove = nextHead
     busy = true
@@ -153,31 +163,31 @@
       jump = { from: source, to: target, square: move.square }
       selection = null
       match = next
-      await Promise.all([row.focusOn(focusAfterMove), viewport.centerOnFocus()])
+      await Promise.all([row.focusOn(focusAfterMove, speed), viewport.centerOnFocus(speed, spectating)])
       if (gameId !== currentGameId) return
     } else {
-      await Promise.all([row.focusOn(source), viewport.centerOnFocus()])
+      await Promise.all([row.focusOn(source, speed), viewport.centerOnFocus(speed, spectating)])
       if (gameId !== currentGameId) return
 
       animation = { node: nextHead, phase: 'arrow' }
-      await row.extendFrom(source)
+      await row.extendFrom(source, speed)
       if (gameId !== currentGameId) return
 
       animation = { node: nextHead, phase: 'result' }
       selection = null
       if (!prefersReducedMotion.current) {
-        await new Promise<void>(resolve => window.setTimeout(resolve, 140))
+        await new Promise<void>(resolve => window.setTimeout(resolve, 140 / speed))
         if (gameId !== currentGameId) return
       }
 
       animation = { node: nextHead, phase: 'slide' }
-      await row.slideIn(nextHead.ply)
+      await row.slideIn(nextHead.ply, speed)
       if (gameId !== currentGameId) return
     }
 
     const nextPresent = present(next)
     if (nextPresent !== presentBeforeMove) {
-      await row.movePresentTo(nextPresent)
+      await row.movePresentTo(nextPresent, speed)
       if (gameId !== currentGameId) return
     }
 
@@ -186,6 +196,110 @@
     match = next
     animation = null
     busy = false
+  }
+
+  function preparePlayback() {
+    playback.prepare(replaySettings, replay => {
+      gameId += 1
+      match = replaySettings.mode === 'quick' ? replay.final : replay.initial
+      focusedBoard = replaySettings.mode === 'quick'
+        ? [...match.heads.values()].reduce((latest, node) => node.ply > latest.ply ? node : latest)
+        : match.heads.get(0)!
+      selection = null
+      jump = undefined
+      animation = null
+      busy = false
+    })
+  }
+
+  async function nextStep() {
+    const replay = playback.replay
+    const index = playback.step
+    if (!spectating || busy || showLinks || !replay || index >= replay.steps.length) return
+    const step = replay.steps[index]
+    const currentGameId = gameId
+    await commitMove(step.move, step.match, playback.speed)
+    if (gameId === currentGameId && match === step.match) {
+      playback.step = index + 1
+      if (playback.step === replay.steps.length) playback.paused = true
+    }
+  }
+
+  async function previousStep() {
+    const replay = playback.replay
+    if (!spectating || !playback.paused || busy || showLinks || !replay || playback.step === 0) return
+
+    const index = playback.step
+    const step = replay.steps[index - 1]
+    const previous = index === 1 ? replay.initial : replay.steps[index - 2].match
+    const row = timelineRow
+    const viewport = boardViewport
+    if (!row || !viewport) return
+
+    const currentGameId = gameId
+    const speed = playback.speed
+    const source = previous.heads.get(step.move.timeline)!
+    const removed = match.heads.get(step.move.timeline)
+    const previousPresent = present(previous)
+    const oldPresent = currentPresent
+    busy = true
+    selection = null
+    jump = undefined
+
+    if (step.move.kind === 'board' || step.move.kind === 'pass') {
+      if (removed) {
+        await row.slideOut(removed, speed)
+        if (gameId !== currentGameId) return
+      }
+      match = previous
+      animation = null
+      await row.retractFrom(source, speed)
+      if (gameId !== currentGameId) return
+      row.finishSlide(source)
+    } else {
+      match = previous
+      animation = null
+      await Promise.all([row.focusOn(source, speed), viewport.centerOnFocus(speed, spectating)])
+      if (gameId !== currentGameId) return
+      row.finishSlide()
+    }
+
+    if (previousPresent !== oldPresent) {
+      await row.movePresentTo(previousPresent, speed)
+      if (gameId !== currentGameId) return
+    }
+    focusedBoard = source
+    playback.step = index - 1
+    busy = false
+  }
+
+  function togglePlayback() {
+    const replay = playback.replay
+    if (!replay || (busy && playback.paused)) return
+    if (playback.paused && playback.step >= replay.steps.length && replay.steps.length > 0) {
+      gameId += 1
+      match = replay.initial
+      focusedBoard = match.heads.get(0)!
+      selection = null
+      jump = undefined
+      animation = null
+      playback.step = 0
+    }
+    playback.paused = !playback.paused
+  }
+
+  function playbackKey(event: KeyboardEvent) {
+    if (!spectating || !playback.paused || busy || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    const target = event.target
+    if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === 'SELECT')) return
+    if (target instanceof HTMLInputElement && (target.type !== 'range' || event.code.startsWith('Arrow'))) return
+    if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+      event.preventDefault()
+      void previousStep()
+    } else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+      event.preventDefault()
+      void nextStep()
+    }
   }
 
   function selectSquare(node: BoardNode, square: SquareCoord) {
@@ -226,6 +340,7 @@
     jump = undefined
     animation = null
     busy = false
+    if (spectating) preparePlayback()
   }
 
   function changeMode(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -234,7 +349,7 @@
   }
 
   $effect(() => {
-    const running = !gameOver && !busy && !showLinks
+    const running = !spectating && !gameOver && !busy && !showLinks
     const turn = match.turn
     if (clock.expired) selection = null
 
@@ -245,7 +360,7 @@
   })
 
   $effect(() => {
-    if (showLinks || busy || gameOver) return
+    if (spectating || showLinks || busy || gameOver) return
 
     const moves = pending.flatMap(id => movesByTimeline.get(id) ?? [])
     const move = computerTurn
@@ -257,13 +372,34 @@
     return () => window.clearTimeout(timer)
   })
 
+  onMount(() => {
+    if (spectating) preparePlayback()
+  })
+
+  $effect(() => {
+    const replay = playback.replay
+    if (!spectating || !replay || playback.loading || playback.paused || busy || showLinks ||
+        replaySettings.mode !== 'step' || playback.step >= replay.steps.length) return
+
+    const timer = window.setTimeout(() => void nextStep(), 250 / playback.speed)
+    return () => window.clearTimeout(timer)
+  })
+
   onDestroy(() => {
     gameId += 1
+    playback.dispose()
     clock.pause()
   })
 </script>
 
-<main id="game" class="screen-content game-screen" tabindex="-1" aria-label="Игровой экран">
+<svelte:window onkeydown={playbackKey} />
+
+<main
+  id={spectating ? 'bot-game' : 'game'}
+  class="screen-content game-screen"
+  tabindex="-1"
+  aria-label={spectating ? 'Просмотр партии ботов' : 'Игровой экран'}
+>
   <header class="game-header">
     <a class="wood-button back-button" href="#menu">
       <span aria-hidden="true">←</span>
@@ -283,9 +419,8 @@
     {:else}
       {#key gameId}
         <BoardViewport
-          initialScale={demo === 'white' || demo === 'black' ? 0.24 : undefined}
+          initialScale={!spectating && (demo === 'white' || demo === 'black') ? 0.24 : undefined}
           focus={focusOffset}
-          following={busy}
           bind:this={boardViewport}
         >
           {#snippet background(offsetX: number, scale: number)}
@@ -335,7 +470,7 @@
     {/if}
   </div>
 
-  <footer class="game-footer">
+  <footer class="game-footer" class:spectating>
     {#if !showLinks}
       <CapturedBoxes captured={capturedPieces} />
     {/if}
@@ -345,14 +480,40 @@
         <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
         <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
       {:else}
-        <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
-          <option value="local">На двоих</option>
-          <option value="computer">Против компьютера</option>
-        </select>
+        {#if !spectating}
+          <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
+            <option value="local">На двоих</option>
+            <option value="computer">Против компьютера</option>
+          </select>
+        {/if}
         <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
-        <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
+        {#if !spectating}
+          <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
+        {/if}
       {/if}
     </div>
+
+    {#if spectating}
+      <div class="playback-controls">
+        {#if playback.loading}
+          <p role="status">Расчёт партии…</p>
+        {:else if playback.error}
+          <p role="alert">{playback.error}</p>
+        {:else if replaySettings.mode === 'step'}
+          <BotPlayback
+            bind:speed={playback.speed}
+            paused={playback.paused}
+            onToggle={togglePlayback}
+            finished={playback.step > 0 && playback.step === (playback.replay?.steps.length ?? 0)}
+            busy={busy}
+            currentStep={playback.step}
+            totalSteps={playback.replay?.steps.length ?? 0}
+            onPrevious={playback.paused && !busy ? () => void previousStep() : undefined}
+            onNext={playback.paused && !busy ? () => void nextStep() : undefined}
+          />
+        {/if}
+      </div>
+    {/if}
   </footer>
 </main>
 
@@ -417,6 +578,13 @@
     gap: clamp(0.55rem, 1.15vw, 1.25rem);
   }
 
+  .playback-controls {
+    grid-column: 3;
+    justify-self: end;
+    width: min(100%, clamp(14rem, 22.6vw, 24rem));
+    min-width: 0;
+  }
+
   @media (max-width: 62rem) {
     .game-footer {
       grid-template-columns: minmax(0, 1fr);
@@ -425,6 +593,37 @@
     .game-controls {
       grid-column: 1;
       flex-wrap: wrap;
+    }
+
+    .game-footer.spectating {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .game-footer.spectating .game-controls {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .playback-controls {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+
+  @media (max-width: 32rem) {
+    .game-footer.spectating {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .game-footer.spectating .game-controls {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .playback-controls {
+      grid-column: 1;
+      grid-row: 3;
     }
   }
 
