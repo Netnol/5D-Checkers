@@ -22,3 +22,4 @@ export * from './optimizers/sa5d';
 export * from './saves';
 export * from './tuned';
 export * from './optimizers/progressive';
+export * from './optimizers/anytime';

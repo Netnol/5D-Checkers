@@ -60,6 +60,10 @@
 | maxDepth | bellman5dAnytime | 4 (1..5) | потолок итеративного углубления, 5D |
 | timeMs | bellmanAnytime, bellman5dAnytime | — | бюджет времени на ход; глубина 1 выполняется всегда |
 | maxNodes | bellmanAnytime, bellman5dAnytime | — | бюджет узлов; детерминированная альтернатива времени |
+| sliceMs | runSession | 50 | длина одного синхронного среза, мс; отзывчивость |
+| maxDepth | bellmanSession | без предела | потолок глубины; в анализе не задаётся |
+| maxDepth | bellman5dSession | без предела | то же для 5D |
+| maxDepth | воркер, botMove | 3 | сложность бота; отдельное решение, не отзывчивость |
 
 ## Поля результата поиска
 

@@ -7,30 +7,48 @@
 | `bellman.solve` / `bellman5d.solve` | синхронный, фиксированная глубина | тесты, реплеи, турниры |
 | `bellmanAnytime.solve` / `bellman5dAnytime.solve` | синхронный, бюджет времени/узлов | CLI, быстрый анализ |
 | `runProgressive(...)` | асинхронный, шаг = один проход | интерфейс: шкала уточняется, отмена |
+| `bellmanSession` / `bellman5dSession` + `runSession` | прерываемый поиск: срез работы, пауза без потери прогресса, отмена внутри прохода, без лимита глубины | интерфейс: шкала уточняется, отмена в любой момент |
 
 Поля результата: `value`, `completedDepth`, `stoppedBy`, `iterations[]`, `nodes`, `timeMs`,
 `rootScores`. Шкала: `barPercent(value)` для классики, `bar5dPercent(value)` для 5D.
 
 ## Правило: расчёт никогда не держит интерфейс
 
-Расчёт идёт в Web Worker. Один шаг драйвера ограничен бюджетом узлов, между шагами
-драйвер уступает событийному циклу — поэтому сообщение отмены обрабатывается,
-а уже досчитанная глубина не теряется.
+Расчёт идёт в Web Worker. Поиск прерываемый: сессия хранит порядок ходов, текущую
+глубину и состояние рекурсии в кадре генератора. `step(sliceMs)` выполняет срез
+работы и возвращает управление, не теряя прогресса. Драйвер `runSession` между
+срезами уступает событийному циклу — поэтому сообщение отмены обрабатывается.
+
+Гранулярность: `yield` каждые 256 узлов, время проверяется между срезами.
+Превышение среза ограничено одним тиком. Потолка глубины в анализе нет.
+
+При отмене возвращается последняя полностью завершённая глубина.
+
+Быстрый синхронный путь (`bellman.solve`, `bellman5d.solve`, `bellmanAnytime`,
+`bellman5dAnytime`, `runProgressive`) остаётся для тестов, реплеев, CLI и турниров:
+он детерминирован и не платит за возможность паузы.
 
 ## Протокол сообщений
 
 UI → worker:
 
-    { id, type: 'analyze', record: GameRecord | Match5DRecord, ply: number,
-      maxDepth: number, nodesPerStep: number, weights?: EvalWeights | Eval5DWeights }
+    { id, type: 'analyze', record, ply, sliceMs?, weights? }
+    { id, type: 'botMove', record, ply, sliceMs?, weights?, maxDepth? }
     { id, type: 'cancel' }
 
 worker → UI:
 
-    { id, type: 'step', depth, value, percent, nodes, timeMs, move }
+    { id, type: 'step', depth, value, percent, nodes, timeMs, move }   // только analyze
     { id, type: 'done', completedDepth, stoppedBy, value, percent }
-    { id, type: 'cancelled', completedDepth, value, percent }
+    { id, type: 'botMove', move, value, completedDepth, stoppedBy }
+    { id, type: 'cancelled', completedDepth, move? }
     { id, type: 'error', message }
+
+Разделение параметров:
+- `sliceMs` — отзывчивость, длина одного синхронного среза (по умолчанию 50 мс);
+- `maxDepth` — сложность бота, только в `botMove` (по умолчанию 3);
+- в `analyze` потолка глубины нет: поиск углубляется, пока не отменят или не найдена победа;
+- `nodesPerStep` удалён: узловой потолок создавал предел глубины, сессиям он не нужен.
 
 **Передаём запись, а не состояние.** `MatchState` содержит `Map` и цепочку `parent`;
 пересылать её дорого. Воркер восстанавливает позицию сам:
@@ -111,3 +129,61 @@ worker → UI:
 (`applySubMove` / `play`) и, если `pendingBoards(s)` не пуст, запрашивает следующий.
 Так ход бота состоит из коротких запросов, между которыми интерфейс свободен,
 а прогресс виден по доскам. `playTurn5d` остаётся для CLI и турниров.
+
+## Файлы
+
+| Файл | Назначение |
+|---|---|
+| `app/web/src/features/analysis/analysis.worker.ts` | воркер: расчёт в отдельном потоке |
+| `app/web/src/features/analysis/analysisClient.ts` | обёртка: analyze / botMove / cancel / dispose |
+
+Создание: `createAnalysisClient()` из `analysisClient.ts`.
+Веса подставляются воркером автоматически (`TUNED_WEIGHTS` / `TUNED_5D_WEIGHTS`),
+если `weights` не передан явно.
+
+## Протокол
+
+UI → worker:
+
+    { id, type: 'analyze', record, ply, maxDepth?, nodesPerStep?, weights? }
+    { id, type: 'botMove', record, ply, maxDepth?, nodesPerStep?, weights? }
+    { id, type: 'cancel' }
+
+worker → UI:
+
+    { id, type: 'step', depth, value, percent, nodes, timeMs, move }   // только analyze
+    { id, type: 'done', completedDepth, stoppedBy, value, percent }
+    { id, type: 'botMove', move, value, completedDepth, stoppedBy }
+    { id, type: 'cancelled', completedDepth, move? }
+    { id, type: 'error', message }
+
+Передаём **запись**, а не состояние: воркер сам восстанавливает позицию через
+`positionAt(record, ply)` или `stateAt(record, ply)`. Запись — плоский JSON,
+стоимость не зависит от глубины истории; `MatchState` с `Map` и цепочкой `parent`
+пересылать дорого.
+
+Тип записи определяется по наличию поля `config`: есть — 5D, нет — классика.
+
+## Ход бота через воркер
+
+Воркер считает **один подход** (5D) или **один ход** (классика) и возвращает его.
+UI применяет сам (`applySubMove` / `play`) и, если `pendingBoards(s)` не пуст,
+запрашивает следующий. Так ход бота состоит из коротких запросов, между которыми
+интерфейс свободен, а прогресс виден по доскам.
+
+`playTurn5d` и `playMatch5d` остаются для CLI и турниров — в интерфейсе их
+вызывать нельзя, они синхронные и держат поток.
+
+## Отмена
+
+Воркер держит `Set<number>` отменённых id. Обработчик `cancel` добавляет id в набор;
+драйвер проверяет `isCancelled` перед каждым срезом. Отмена срабатывает внутри
+прохода глубины, прогресс не теряется. `worker.terminate()` нужен только при
+размонтировании экрана — он бы потерял частичный результат.
+
+## Что показывать
+
+- шкала: `percent` последнего `step`;
+- подпись: «глубина N» по `completedDepth`;
+- при `stoppedBy = 'nodes'` — «глубже не успели», при `'win'` — «найдена победа»;
+- кнопка «Отменить» активна, пока идёт расчёт.
