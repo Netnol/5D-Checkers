@@ -60,7 +60,7 @@ export function createAnalysisClient() {
       });
     },
 
-    cancel(id: number) { worker.postMessage({ id, type: 'cancel' }); handlers.delete(id); },
+    cancel(id: number) { worker.postMessage({ id, type: 'cancel' }); },
     dispose() { worker.terminate(); handlers.clear(); },
   };
 }

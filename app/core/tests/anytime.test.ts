@@ -51,11 +51,13 @@ describe('anytime-сессии', () => {
     expect(r).not.toBeNull();
     expect(r!.completedDepth).toBe(2);
   });
-
-  it('без maxDepth глубина не ограничена сверху', async () => {
+  
+  it('без maxDepth сессия готова углубляться дальше', () => {
     const ses = bellmanSession(start(), {}, mulberry32(1));
-    const r = await runSession(ses, { sliceMs: 2, maxSlices: 200 });
-    expect(r!.completedDepth).toBeGreaterThanOrEqual(3);
+    let guard = 0;
+    while (ses.depth < 3 && guard++ < 5000) ses.step(50);
+    expect(ses.depth).toBeGreaterThanOrEqual(3);
+    expect(ses.done).toBe(false);   // потолка нет, готова считать глубже
   });
 
   it('отмена до первого среза возвращает null', async () => {

@@ -41,7 +41,11 @@ const is5d = (r: AnyRecord): r is Match5DRecord => 'config' in r;
 
 ctx.onmessage = async (e: MessageEvent<InMsg>) => {
   const m = e.data;
-  if (m.type === 'cancel') { cancelled.add(m.id); return; }
+  if (m.type === 'cancel') {
+    cancelled.add(m.id);
+    ctx.postMessage({ id: m.id, type: 'cancelled', completedDepth: 0, move: null });
+    return;
+  }
 
   const five = is5d(m.record);
   const post = (p: Record<string, unknown>) => ctx.postMessage({ id: m.id, ...p });
