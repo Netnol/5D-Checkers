@@ -1,4 +1,4 @@
-# 5D CHECKERS — GDD v4
+# 5D CHECKERS — GDD
 
 ## 0. Авторы
 
