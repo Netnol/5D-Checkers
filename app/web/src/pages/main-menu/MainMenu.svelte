@@ -1,22 +1,6 @@
 <script lang="ts">
-  import { sineInOut } from 'svelte/easing'
-  import { prefersReducedMotion } from 'svelte/motion'
-  import { fade, fly } from 'svelte/transition'
   import boardArtwork from '../../assets/menu-board.webp'
   import logo from '../../assets/menu-logo.webp'
-
-  function slideArtwork(node: Element, { direction }: { direction: 'up' | 'down' }) {
-    const artwork = node.getBoundingClientRect()
-    const page = node.closest('main')!.getBoundingClientRect()
-    const y = direction === 'up' ? page.top - artwork.bottom : page.bottom - artwork.top
-
-    return fly(node, {
-      y,
-      duration: prefersReducedMotion.current ? 0 : 600,
-      easing: sineInOut,
-      opacity: 1,
-    })
-  }
 </script>
 
 <main
@@ -32,16 +16,14 @@
         alt="Шашки 5D"
         width="1774"
         height="887"
-        transition:slideArtwork|global={{ direction: 'up' }}
       />
     </h1>
 
     <nav
       class="menu-actions"
       aria-label="Главное меню"
-      transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : 150 }}
     >
-      <a class="menu-button menu-button--play" href="#game">
+      <a class="menu-button menu-button--play" href="#match-setup">
         <svg viewBox="0 0 48 48" aria-hidden="true">
           <path d="M10 5 41 24 10 43Z" fill="currentColor" stroke-linejoin="round" />
         </svg>
@@ -76,7 +58,6 @@
     alt=""
     width="1774"
     height="887"
-    transition:slideArtwork|global={{ direction: 'down' }}
   />
 </main>
 
@@ -139,7 +120,7 @@
     width: 100%;
     padding: calc(12 * var(--unit)) calc(30 * var(--unit)) calc(12 * var(--unit)) calc(51 * var(--unit));
     border: max(1px, calc(2.2 * var(--unit))) solid #4d3e32;
-    border-radius: calc(12 * var(--unit));
+    border-radius: clamp(8px, calc(16 * var(--unit)), 20px);
     background: rgba(253, 246, 235, .09);
     color: inherit;
     font: inherit;

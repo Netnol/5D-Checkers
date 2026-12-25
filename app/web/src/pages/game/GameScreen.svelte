@@ -18,6 +18,9 @@
   import { PlaybackController } from '../../features/bot-playback/model/PlaybackController.svelte'
   import { defaultReplaySettings } from '../../features/bot-playback/model/types'
   import type { ReplaySettings } from '../../features/bot-playback/model/types'
+  import { defaultMatchSettings, resolvePlayerColor } from '../../features/match-setup/model/settings'
+  import type { MatchSettings } from '../../features/match-setup/model/settings'
+  import ChargesPanel from '../../features/charges-panel/ChargesPanel.svelte'
   import CapturedBoxes from '../../features/captured-boxes/CapturedBoxes.svelte'
   import { GameClock } from '../../features/game-timer/GameClock.svelte'
   import GameTimer from '../../features/game-timer/GameTimer.svelte'
@@ -37,18 +40,20 @@
     phase: 'arrow' | 'result' | 'slide'
   }
 
-  let { spectating = false, replaySettings = defaultReplaySettings }: {
+  let { spectating = false, replaySettings = defaultReplaySettings, matchSettings = defaultMatchSettings() }: {
     spectating?: boolean
     replaySettings?: ReplaySettings
+    matchSettings?: MatchSettings
   } = $props()
   const playback = new PlaybackController()
+  const playerSide = resolvePlayerColor(matchSettings.playerColor)
 
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('timeJump') : null
 
   function createMatch() {
     if (!spectating && demo === 'white') return startTimeJumpDemo('w')
     if (!spectating && demo === 'black') return startTimeJumpDemo('b')
-    return startMatch()
+    return startMatch(spectating ? undefined : matchSettings.rules)
   }
 
   const initialMatch = createMatch()
@@ -61,16 +66,15 @@
   let gameId = $state(0)
   let timelineRow = $state.raw<ReturnType<typeof TimelineRow>>()
   let boardViewport = $state.raw<ReturnType<typeof BoardViewport>>()
-  let mode = $state<'local' | 'computer'>('local')
   let showLinks = $state(false)
   let rearranged = $state(false)
-  const clock = new GameClock()
+  const clock = new GameClock((spectating ? 10 : matchSettings.minutes) * 60 * 1000)
 
   const currentPresent = $derived(present(match))
   const presentOffset = $derived(timelineRow?.getPresentOffset() ?? 0)
   const focusOffset = $derived(timelineRow?.getFocusOffset())
   const gameOver = $derived(match.result !== 'ongoing' || clock.expired !== null)
-  const computerTurn = $derived(!spectating && mode === 'computer' && match.turn === 'b' && !gameOver)
+  const computerTurn = $derived(!spectating && matchSettings.mode === 'computer' && match.turn !== playerSide && !gameOver)
   const interactive = $derived(!spectating && !gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
   const pending = $derived(pendingBoards(match))
@@ -343,11 +347,6 @@
     if (spectating) preparePlayback()
   }
 
-  function changeMode(event: Event & { currentTarget: HTMLSelectElement }) {
-    mode = event.currentTarget.value === 'computer' ? 'computer' : 'local'
-    restart()
-  }
-
   $effect(() => {
     const running = !spectating && !gameOver && !busy && !showLinks
     const turn = match.turn
@@ -363,11 +362,28 @@
     if (spectating || showLinks || busy || gameOver) return
 
     const moves = pending.flatMap(id => movesByTimeline.get(id) ?? [])
-    const move = computerTurn
-      ? moves[Math.floor(Math.random() * moves.length)]
-      : moves.every(candidate => candidate.kind === 'pass') ? moves[0] : undefined
-    if (!move) return
+    if (computerTurn && moves.length) {
+      let worker: Worker | undefined
+      let cancelled = false
+      const timer = window.setTimeout(() => {
+        worker = new Worker(new URL('../../features/match-setup/workers/computerMove.worker.ts', import.meta.url), { type: 'module' })
+        worker.onmessage = (event: MessageEvent<SubMove | null>) => {
+          if (!cancelled && event.data) void commitMove(event.data)
+        }
+        worker.onerror = () => {
+          if (!cancelled) void commitMove(moves[Math.floor(Math.random() * moves.length)])
+        }
+        worker.postMessage({ match, bot: matchSettings.bot, depth: matchSettings.depth, seed: Math.floor(Math.random() * 0x100000000) })
+      }, 350)
+      return () => {
+        cancelled = true
+        window.clearTimeout(timer)
+        worker?.terminate()
+      }
+    }
 
+    const move = moves.every(candidate => candidate.kind === 'pass') ? moves[0] : undefined
+    if (!move) return
     const timer = window.setTimeout(() => void commitMove(move), 350)
     return () => window.clearTimeout(timer)
   })
@@ -407,6 +423,7 @@
     </a>
     <div class="game-info">
       <GameTimer turn={match.turn} remaining={clock.remaining} />
+      <ChargesPanel charges={match.charges} />
       <p class="game-status" class:black-turn={match.turn === 'b'} role="status">{statusText}</p>
     </div>
   </header>
@@ -480,12 +497,6 @@
         <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
         <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
       {:else}
-        {#if !spectating}
-          <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
-            <option value="local">На двоих</option>
-            <option value="computer">Против компьютера</option>
-          </select>
-        {/if}
         <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
         {#if !spectating}
           <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
