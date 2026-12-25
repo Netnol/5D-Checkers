@@ -233,14 +233,17 @@ export function isEliminated(s: MatchState, l: number, color: Color): boolean {
   return true;
 }
 
-export function scores(s: MatchState) {
+// Счёт и знаменатель — только по АКТИВным веткам. Неактивные вне настоящего:
+// очков не дают и порог не разбавляют. При реактивации входят в оба.
+export const scores = (s: MatchState) => {
+  const active = activeTimelines(s);
   let w = 0, b = 0;
-  for (const l of timelineIds(s)) {
+  for (const l of active) {
     if (isEliminated(s, l, 'b')) w += 2;
     if (isEliminated(s, l, 'w')) b += 2;
   }
-  return { w, b, possible: 2 * s.heads.size };
-}
+  return { w, b, possible: 2 * active.length };
+};
 
 export const canEndTurn = (s: MatchState): boolean => {
   const P = present(s);
