@@ -14,7 +14,8 @@ self.onmessage = (event: MessageEvent<ReplaySettings>) => {
     const initial = startMatch()
     const steps: ReplayStep[] = []
     // Use the same initial graph as the recorded steps.
-    const final = playMatch5d(policy(settings.white), policy(settings.black), mulberry32(42),
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+    const final = playMatch5d(policy(settings.white), policy(settings.black), mulberry32(seed),
       initial.config, 120, undefined, (move, match) => {
         if (settings.mode === 'step') steps.push({ move, match })
       })

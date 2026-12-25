@@ -14,7 +14,7 @@
     captured?: readonly SquareCoord[]
     selected?: SquareCoord
     interactive?: boolean
-    turnFrame?: 'player' | 'opponent' | 'history' | 'history-black'
+    turnFrame?: 'player' | 'opponent' | 'history' | 'history-black' | 'inactive'
     onSelect?: (square: SquareCoord) => void
   }
 
@@ -46,6 +46,7 @@
   class:opponent-turn={turnFrame === 'opponent'}
   class:history-frame={turnFrame === 'history' || turnFrame === 'history-black'}
   class:history-black={turnFrame === 'history-black'}
+  class:inactive-frame={turnFrame === 'inactive'}
   role="group"
   aria-label="Шашечная доска 8 на 8"
 >
@@ -131,6 +132,11 @@
   .history-black {
     --frame-color: #b0b0b0;
     --frame-edge: #b0b0b0;
+  }
+
+  .inactive-frame {
+    --frame-color: #782b30;
+    --frame-edge: #41191e;
   }
 
   .turn-frame {

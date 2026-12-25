@@ -7,11 +7,12 @@
   interface Props {
     start: Point
     tipX: number
+    inactive?: boolean
     // The X of the vertical segment and the Y of the new row.
     bend?: Point
   }
 
-  let { start, tipX, bend }: Props = $props()
+  let { start, tipX, bend, inactive = false }: Props = $props()
 
   const shaftWidth = 350
   const outlineWidth = 25
@@ -45,7 +46,7 @@
   })
 </script>
 
-<svg class="timeline-arrow" aria-hidden="true">
+<svg class="timeline-arrow" class:inactive aria-hidden="true">
   <path class="shaft outline" d={shaft} stroke-width={shaftWidth + outlineWidth * 2} />
   <path class="head-outline" d={head} stroke-width={outlineWidth * 2} />
   <path class="shaft fill" d={shaft} stroke-width={shaftWidth} />
@@ -62,6 +63,11 @@
     pointer-events: none;
     --arrow-fill: #09657d;
     --arrow-outline: #142e48;
+  }
+
+  .timeline-arrow.inactive {
+    --arrow-fill: #782b30;
+    --arrow-outline: #41191e;
   }
 
   .shaft {

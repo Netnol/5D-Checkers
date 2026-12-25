@@ -9,7 +9,7 @@
 
   interface Props {
     board: Snippet<[node: BoardNode]>
-    rows: readonly { id: number; nodes: readonly BoardNode[] }[]
+    rows: readonly { id: number; nodes: readonly BoardNode[]; inactive: boolean }[]
     presentPly: number
     leftFromCenter: number
     focusedBoard: BoardNode
@@ -100,11 +100,12 @@
 
 <div class="timeline-row" bind:contentRect={columnBounds}>
   {#if columnWidth > 0 && height > 0}
-    {#each rows as { id, nodes } (id)}
+    {#each rows as { id, nodes, inactive } (id)}
       {@const parent = nodes[0].parent}
       {@const y = height / 2 - id * rowStep}
       {@const column = movingTimeline === id ? arrowColumn.current : nodes[nodes.length - 1].ply}
       <TimelineArrow
+        {inactive}
         start={parent
           ? { x: parent.ply * columnStep + columnWidth / 2, y: height / 2 - parent.timeline * rowStep }
           : { x: startX, y }}

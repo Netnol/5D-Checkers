@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     applySubMove, idx, legalSubMoves, nodeAtPly, pendingBoards, present, sqX, sqY,
-    startMatch, timelineHistory, timelineIds,
+    inactiveTimelines, startMatch, timelineHistory, timelineIds,
   } from '@checkers5d/core'
   import type { BoardNode, SubMove } from '@checkers5d/core'
   import { onDestroy, onMount, untrack } from 'svelte'
@@ -80,13 +80,14 @@
   const computerTurn = $derived(!spectating && matchSettings.mode === 'computer' && match.turn !== playerSide && !gameOver)
   const interactive = $derived(!spectating && !gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
+  const inactiveIds = $derived(new Set(inactiveTimelines(match)))
   const pending = $derived(pendingBoards(match))
   const capturedPieces = $derived(countCapturedPieces(match))
   const movesByTimeline = $derived(new Map(timelines.map(id => [id, legalSubMoves(match, id)])))
   const rows = $derived(timelines.map(id => {
     const nodes = timelineHistory(match.heads.get(id)!).filter(node => node.timeline === id)
     if (animation?.phase === 'slide' && animation.node.timeline === id) nodes.push(animation.node)
-    return { id, nodes }
+    return { id, nodes, inactive: inactiveIds.has(id) }
   }))
 
   function coord(square: number): SquareCoord {
@@ -519,7 +520,7 @@
                 {@const snapshot = shown?.phase === 'result' ? shown.node.board : node.board}
                 {@const previewHere = path && path.length > 1 ? preview : null}
                 {@const turn = arriving ? match.turn : node.turn}
-                {@const frame = head || arriving
+                {@const frame = inactiveIds.has(node.timeline) ? 'inactive' : head || arriving
                   ? (!gameOver ? (turn === 'w' ? 'player' : 'opponent') : undefined)
                   : (node.turn === 'w' ? 'history' : 'history-black')}
 
