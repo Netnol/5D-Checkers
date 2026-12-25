@@ -1,9 +1,15 @@
 import type { Color } from '@checkers5d/core'
 
-const initialTime = 10 * 60 * 1000
+const defaultTime = 10 * 60 * 1000
 
 export class GameClock {
-  remaining = $state<Record<Color, number>>({ w: initialTime, b: initialTime })
+  private initialTime: number
+  remaining = $state<Record<Color, number>>({ w: defaultTime, b: defaultTime })
+
+  constructor(initialTime = defaultTime) {
+    this.initialTime = initialTime
+    this.remaining = { w: initialTime, b: initialTime }
+  }
   expired = $state<Color | null>(null)
 
   private active: Color | null = null
@@ -27,7 +33,7 @@ export class GameClock {
 
   reset() {
     this.stop()
-    this.remaining = { w: initialTime, b: initialTime }
+    this.remaining = { w: this.initialTime, b: this.initialTime }
     this.expired = null
   }
 

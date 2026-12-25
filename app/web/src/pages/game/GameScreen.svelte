@@ -18,10 +18,15 @@
   import { PlaybackController } from '../../features/bot-playback/model/PlaybackController.svelte'
   import { defaultReplaySettings } from '../../features/bot-playback/model/types'
   import type { ReplaySettings } from '../../features/bot-playback/model/types'
+  import { defaultMatchSettings, resolvePlayerColor } from '../../features/match-setup/model/settings'
+  import type { MatchSettings } from '../../features/match-setup/model/settings'
+  import ChargesPanel from '../../features/charges-panel/ChargesPanel.svelte'
   import CapturedBoxes from '../../features/captured-boxes/CapturedBoxes.svelte'
   import { GameClock } from '../../features/game-timer/GameClock.svelte'
   import GameTimer from '../../features/game-timer/GameTimer.svelte'
   import BoardViewport from '../../features/movement/BoardViewport.svelte'
+  import { neighboringBoard } from '../../features/movement/model/boardNavigation'
+  import type { CameraDirection } from '../../features/movement/model/boardNavigation'
   import PresentLine from '../../features/present-line/PresentLine.svelte'
 
   type TravelMove = Extract<SubMove, { kind: 'timeJump' | 'hop' }>
@@ -37,23 +42,26 @@
     phase: 'arrow' | 'result' | 'slide'
   }
 
-  let { spectating = false, replaySettings = defaultReplaySettings }: {
+  let { spectating = false, replaySettings = defaultReplaySettings, matchSettings = defaultMatchSettings() }: {
     spectating?: boolean
     replaySettings?: ReplaySettings
+    matchSettings?: MatchSettings
   } = $props()
   const playback = new PlaybackController()
+  const playerSide = resolvePlayerColor(matchSettings.playerColor)
 
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('timeJump') : null
 
   function createMatch() {
     if (!spectating && demo === 'white') return startTimeJumpDemo('w')
     if (!spectating && demo === 'black') return startTimeJumpDemo('b')
-    return startMatch()
+    return startMatch(spectating ? undefined : matchSettings.rules)
   }
 
   const initialMatch = createMatch()
   let match = $state.raw(initialMatch)
   let focusedBoard = $state.raw(initialMatch.heads.get(0)!)
+  let cameraBoard = $state.raw(initialMatch.heads.get(0)!)
   let selection = $state.raw<Selection | null>(null)
   let jump = $state.raw<{ from: BoardNode; to: BoardNode; square: number }>()
   let animation = $state.raw<MoveAnimation | null>(null)
@@ -61,16 +69,15 @@
   let gameId = $state(0)
   let timelineRow = $state.raw<ReturnType<typeof TimelineRow>>()
   let boardViewport = $state.raw<ReturnType<typeof BoardViewport>>()
-  let mode = $state<'local' | 'computer'>('local')
   let showLinks = $state(false)
   let rearranged = $state(false)
-  const clock = new GameClock()
+  const clock = new GameClock((spectating ? 10 : matchSettings.minutes) * 60 * 1000)
 
   const currentPresent = $derived(present(match))
   const presentOffset = $derived(timelineRow?.getPresentOffset() ?? 0)
   const focusOffset = $derived(timelineRow?.getFocusOffset())
   const gameOver = $derived(match.result !== 'ongoing' || clock.expired !== null)
-  const computerTurn = $derived(!spectating && mode === 'computer' && match.turn === 'b' && !gameOver)
+  const computerTurn = $derived(!spectating && matchSettings.mode === 'computer' && match.turn !== playerSide && !gameOver)
   const interactive = $derived(!spectating && !gameOver && !computerTurn && !busy)
   const timelines = $derived(timelineIds(match))
   const pending = $derived(pendingBoards(match))
@@ -193,6 +200,7 @@
 
     row.finishSlide()
     focusedBoard = focusAfterMove
+    cameraBoard = focusAfterMove
     match = next
     animation = null
     busy = false
@@ -205,6 +213,7 @@
       focusedBoard = replaySettings.mode === 'quick'
         ? [...match.heads.values()].reduce((latest, node) => node.ply > latest.ply ? node : latest)
         : match.heads.get(0)!
+      cameraBoard = focusedBoard
       selection = null
       jump = undefined
       animation = null
@@ -269,6 +278,7 @@
       if (gameId !== currentGameId) return
     }
     focusedBoard = source
+    cameraBoard = source
     playback.step = index - 1
     busy = false
   }
@@ -280,6 +290,7 @@
       gameId += 1
       match = replay.initial
       focusedBoard = match.heads.get(0)!
+      cameraBoard = focusedBoard
       selection = null
       jump = undefined
       animation = null
@@ -288,15 +299,61 @@
     playback.paused = !playback.paused
   }
 
+  function activeCameraBoard(): BoardNode {
+    const currentHead = match.heads.get(focusedBoard.timeline)
+    if (currentHead === focusedBoard && pending.includes(focusedBoard.timeline)) return focusedBoard
+    return match.heads.get(pending[0]) ?? currentHead ?? match.heads.get(0)!
+  }
+
+  function focusCamera(node: BoardNode) {
+    if (!timelineRow || !boardViewport) return
+    cameraBoard = node
+    void timelineRow.focusOn(node)
+    void boardViewport.centerOnFocus()
+  }
+
+  function cameraKey(event: KeyboardEvent) {
+    if (busy || showLinks || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const target = event.target
+    if (target instanceof HTMLElement && (target.isContentEditable ||
+        ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))) return
+
+    const viewport = boardViewport
+    if (!viewport || !timelineRow) return
+    if (event.code === 'Space') {
+      if (target instanceof HTMLElement && target.closest('button:not(.square), a, summary')) return
+      event.preventDefault()
+      if (event.repeat) return
+      focusCamera(activeCameraBoard())
+      void viewport.zoomToFocus()
+      return
+    }
+
+    const directions: Record<string, CameraDirection> = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    }
+    const direction = directions[event.code]
+    if (!direction) return
+    event.preventDefault()
+
+    // After a manual pan, the first arrow returns to the board that needs a move.
+    if (viewport.isPanned()) {
+      focusCamera(activeCameraBoard())
+      return
+    }
+    const next = neighboringBoard(rows, cameraBoard, direction)
+    if (next) focusCamera(next)
+  }
+
   function playbackKey(event: KeyboardEvent) {
     if (!spectating || !playback.paused || busy || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const target = event.target
     if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === 'SELECT')) return
     if (target instanceof HTMLInputElement && (target.type !== 'range' || event.code.startsWith('Arrow'))) return
-    if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+    if (event.code === 'KeyA') {
       event.preventDefault()
       void previousStep()
-    } else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+    } else if (event.code === 'KeyD') {
       event.preventDefault()
       void nextStep()
     }
@@ -336,16 +393,12 @@
     clock.reset()
     match = createMatch()
     focusedBoard = match.heads.get(0)!
+    cameraBoard = focusedBoard
     selection = null
     jump = undefined
     animation = null
     busy = false
     if (spectating) preparePlayback()
-  }
-
-  function changeMode(event: Event & { currentTarget: HTMLSelectElement }) {
-    mode = event.currentTarget.value === 'computer' ? 'computer' : 'local'
-    restart()
   }
 
   $effect(() => {
@@ -363,11 +416,28 @@
     if (spectating || showLinks || busy || gameOver) return
 
     const moves = pending.flatMap(id => movesByTimeline.get(id) ?? [])
-    const move = computerTurn
-      ? moves[Math.floor(Math.random() * moves.length)]
-      : moves.every(candidate => candidate.kind === 'pass') ? moves[0] : undefined
-    if (!move) return
+    if (computerTurn && moves.length) {
+      let worker: Worker | undefined
+      let cancelled = false
+      const timer = window.setTimeout(() => {
+        worker = new Worker(new URL('../../features/match-setup/workers/computerMove.worker.ts', import.meta.url), { type: 'module' })
+        worker.onmessage = (event: MessageEvent<SubMove | null>) => {
+          if (!cancelled && event.data) void commitMove(event.data)
+        }
+        worker.onerror = () => {
+          if (!cancelled) void commitMove(moves[Math.floor(Math.random() * moves.length)])
+        }
+        worker.postMessage({ match, bot: matchSettings.bot, depth: matchSettings.depth, seed: Math.floor(Math.random() * 0x100000000) })
+      }, 350)
+      return () => {
+        cancelled = true
+        window.clearTimeout(timer)
+        worker?.terminate()
+      }
+    }
 
+    const move = moves.every(candidate => candidate.kind === 'pass') ? moves[0] : undefined
+    if (!move) return
     const timer = window.setTimeout(() => void commitMove(move), 350)
     return () => window.clearTimeout(timer)
   })
@@ -392,7 +462,10 @@
   })
 </script>
 
-<svelte:window onkeydown={playbackKey} />
+<svelte:window onkeydown={event => {
+  cameraKey(event)
+  playbackKey(event)
+}} />
 
 <main
   id={spectating ? 'bot-game' : 'game'}
@@ -407,6 +480,7 @@
     </a>
     <div class="game-info">
       <GameTimer turn={match.turn} remaining={clock.remaining} />
+      <ChargesPanel charges={match.charges} />
       <p class="game-status" class:black-turn={match.turn === 'b'} role="status">{statusText}</p>
     </div>
   </header>
@@ -480,12 +554,6 @@
         <button class="wood-button" type="button" onclick={() => rearranged = !rearranged}>Переставить доски</button>
         <button class="wood-button wood-button--primary" type="button" onclick={() => showLinks = false}>К партии</button>
       {:else}
-        {#if !spectating}
-          <select class="wood-button" aria-label="Режим игры" value={mode} onchange={changeMode}>
-            <option value="local">На двоих</option>
-            <option value="computer">Против компьютера</option>
-          </select>
-        {/if}
         <button class="wood-button wood-button--primary" type="button" onclick={restart}>Новая партия</button>
         {#if !spectating}
           <button class="wood-button" type="button" disabled={busy} onclick={() => showLinks = true}>Схема досок</button>
