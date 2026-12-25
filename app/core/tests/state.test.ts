@@ -189,6 +189,46 @@ describe('5D: перескок, очки, клинч, ничья', () => {
                     node(plainBoard, 'w', 5, null, 2)];
     expect(hopTargets(match(blocked), 0, idx(0, 0))).toEqual([]);
   });
+
+  it('неактивные ветки не дают очков и не разбавляют порог', () => {
+    const won = put(empty(), idx(2, 2), 'w');
+    const frozen = put(empty(), idx(5, 5), 'b', true);
+    const heads = [
+      node(won, 'w', 5, null, 0),
+      node(won, 'w', 5, null, -1),
+      node(won, 'w', 5, null, -2),
+      node(frozen, 'b', 1, null, -3),
+      node(frozen, 'b', 1, null, -4),
+      node(frozen, 'b', 1, null, -5),
+    ];
+    const s = match(heads, 'w', { branching: { mode: 'imbalance', limit: 2 } });
+    s.created = { w: 0, b: 5 };
+    s.owners = new Map([[-1, 'b'], [-2, 'b'], [-3, 'b'], [-4, 'b'], [-5, 'b']]);
+    s.order = [-1, -2, -3, -4, -5];
+
+    expect(inactiveTimelines(s)).toEqual([-3, -4, -5]);
+    const sc = scores(s);
+    expect(sc.possible).toBe(6);
+    expect(sc.w).toBe(6);
+    expect(sc.b).toBe(0);
+    expect(sc.w).toBeGreaterThan(sc.possible / 2);
+  });
+
+  it('реактивация возвращает ветки в знаменатель', () => {
+    const won = put(empty(), idx(2, 2), 'w');
+    const frozen = put(empty(), idx(5, 5), 'b', true);
+    const heads = [
+      node(won, 'w', 5, null, 0), node(won, 'w', 5, null, -1), node(won, 'w', 5, null, -2),
+      node(frozen, 'b', 1, null, -3), node(frozen, 'b', 1, null, -4), node(frozen, 'b', 1, null, -5),
+    ];
+    const s = match(heads, 'w', { branching: { mode: 'imbalance', limit: 2 } });
+    s.created = { w: 3, b: 5 };
+    s.owners = new Map([[-1, 'b'], [-2, 'b'], [-3, 'b'], [-4, 'b'], [-5, 'b']]);
+    s.order = [-1, -2, -3, -4, -5];
+
+    expect(inactiveTimelines(s)).toEqual([]);
+    expect(scores(s).possible).toBe(12);
+  });
 });
 
 const kingsBoard = put(put(empty(), idx(0, 0), 'w', true), idx(7, 7), 'b', true);
