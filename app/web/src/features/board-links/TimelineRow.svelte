@@ -63,7 +63,10 @@
   }
 
   export function focusOn(node: BoardNode, speed = 1) {
-    if (focus.current.ply === node.ply && focus.current.timeline === node.timeline) return Promise.resolve()
+    if (focus.current.ply === node.ply && focus.current.timeline === node.timeline) {
+      void focus.set({ ply: node.ply, timeline: node.timeline }, { duration: 0 })
+      return Promise.resolve()
+    }
     return focus.set({ ply: node.ply, timeline: node.timeline }, { duration: prefersReducedMotion.current ? 0 : 320 / speed })
   }
 

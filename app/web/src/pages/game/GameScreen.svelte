@@ -25,6 +25,8 @@
   import { GameClock } from '../../features/game-timer/GameClock.svelte'
   import GameTimer from '../../features/game-timer/GameTimer.svelte'
   import BoardViewport from '../../features/movement/BoardViewport.svelte'
+  import { neighboringBoard } from '../../features/movement/model/boardNavigation'
+  import type { CameraDirection } from '../../features/movement/model/boardNavigation'
   import PresentLine from '../../features/present-line/PresentLine.svelte'
 
   type TravelMove = Extract<SubMove, { kind: 'timeJump' | 'hop' }>
@@ -59,6 +61,7 @@
   const initialMatch = createMatch()
   let match = $state.raw(initialMatch)
   let focusedBoard = $state.raw(initialMatch.heads.get(0)!)
+  let cameraBoard = $state.raw(initialMatch.heads.get(0)!)
   let selection = $state.raw<Selection | null>(null)
   let jump = $state.raw<{ from: BoardNode; to: BoardNode; square: number }>()
   let animation = $state.raw<MoveAnimation | null>(null)
@@ -197,6 +200,7 @@
 
     row.finishSlide()
     focusedBoard = focusAfterMove
+    cameraBoard = focusAfterMove
     match = next
     animation = null
     busy = false
@@ -209,6 +213,7 @@
       focusedBoard = replaySettings.mode === 'quick'
         ? [...match.heads.values()].reduce((latest, node) => node.ply > latest.ply ? node : latest)
         : match.heads.get(0)!
+      cameraBoard = focusedBoard
       selection = null
       jump = undefined
       animation = null
@@ -273,6 +278,7 @@
       if (gameId !== currentGameId) return
     }
     focusedBoard = source
+    cameraBoard = source
     playback.step = index - 1
     busy = false
   }
@@ -284,6 +290,7 @@
       gameId += 1
       match = replay.initial
       focusedBoard = match.heads.get(0)!
+      cameraBoard = focusedBoard
       selection = null
       jump = undefined
       animation = null
@@ -292,15 +299,61 @@
     playback.paused = !playback.paused
   }
 
+  function activeCameraBoard(): BoardNode {
+    const currentHead = match.heads.get(focusedBoard.timeline)
+    if (currentHead === focusedBoard && pending.includes(focusedBoard.timeline)) return focusedBoard
+    return match.heads.get(pending[0]) ?? currentHead ?? match.heads.get(0)!
+  }
+
+  function focusCamera(node: BoardNode) {
+    if (!timelineRow || !boardViewport) return
+    cameraBoard = node
+    void timelineRow.focusOn(node)
+    void boardViewport.centerOnFocus()
+  }
+
+  function cameraKey(event: KeyboardEvent) {
+    if (busy || showLinks || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const target = event.target
+    if (target instanceof HTMLElement && (target.isContentEditable ||
+        ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))) return
+
+    const viewport = boardViewport
+    if (!viewport || !timelineRow) return
+    if (event.code === 'Space') {
+      if (target instanceof HTMLElement && target.closest('button:not(.square), a, summary')) return
+      event.preventDefault()
+      if (event.repeat) return
+      focusCamera(activeCameraBoard())
+      void viewport.zoomToFocus()
+      return
+    }
+
+    const directions: Record<string, CameraDirection> = {
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    }
+    const direction = directions[event.code]
+    if (!direction) return
+    event.preventDefault()
+
+    // After a manual pan, the first arrow returns to the board that needs a move.
+    if (viewport.isPanned()) {
+      focusCamera(activeCameraBoard())
+      return
+    }
+    const next = neighboringBoard(rows, cameraBoard, direction)
+    if (next) focusCamera(next)
+  }
+
   function playbackKey(event: KeyboardEvent) {
     if (!spectating || !playback.paused || busy || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     const target = event.target
     if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === 'SELECT')) return
     if (target instanceof HTMLInputElement && (target.type !== 'range' || event.code.startsWith('Arrow'))) return
-    if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+    if (event.code === 'KeyA') {
       event.preventDefault()
       void previousStep()
-    } else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+    } else if (event.code === 'KeyD') {
       event.preventDefault()
       void nextStep()
     }
@@ -340,6 +393,7 @@
     clock.reset()
     match = createMatch()
     focusedBoard = match.heads.get(0)!
+    cameraBoard = focusedBoard
     selection = null
     jump = undefined
     animation = null
@@ -408,7 +462,10 @@
   })
 </script>
 
-<svelte:window onkeydown={playbackKey} />
+<svelte:window onkeydown={event => {
+  cameraKey(event)
+  playbackKey(event)
+}} />
 
 <main
   id={spectating ? 'bot-game' : 'game'}
